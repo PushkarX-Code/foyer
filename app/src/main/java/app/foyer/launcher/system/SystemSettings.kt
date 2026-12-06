@@ -82,13 +82,44 @@ object SystemSettings {
 
     fun open(context: Context, link: SystemLink) = HomeSetup.startFirst(context, Intent(link.intent))
 
-    /** HDMI, composite and other inputs, by the names the TV gives them. */
-    fun inputs(context: Context): List<TvInput> {
+    /** Every HDMI, composite and other input, by the names the TV gives them (for Settings). */
+    fun inputs(context: Context): List<TvInput> = passthrough(context).map { it.first }
+
+    /**
+     * Only inputs with something plugged in (for Home and Quick settings). TVs that don't report
+     * connections say every input is disconnected; then all of them are shown, as before.
+     */
+    fun connectedInputs(context: Context): List<TvInput> {
+        val all = passthrough(context)
+        return pickConnected(all)
+    }
+
+    internal fun pickConnected(all: List<Pair<TvInput, Int>>): List<TvInput> {
+        val connected = all.filter { it.second != TvInputManager.INPUT_STATE_DISCONNECTED }
+        return (if (connected.isEmpty()) all else connected).map { it.first }
+    }
+
+    private fun passthrough(context: Context): List<Pair<TvInput, Int>> {
         val tim = context.getSystemService(Context.TV_INPUT_SERVICE) as? TvInputManager ?: return emptyList()
         return runCatching {
             tim.tvInputList.filter { it.isPassthroughInput && it.type != TvInputInfo.TYPE_TUNER && !it.isHidden(context) }
-                .map { TvInput(it.id, it.loadLabel(context).toString()) }
+                .map { TvInput(it.id, it.loadLabel(context).toString()) to runCatching { tim.getInputState(it.id) }.getOrDefault(TvInputManager.INPUT_STATE_CONNECTED) }
         }.getOrDefault(emptyList())
+    }
+
+    /** Calls [onChange] when a device is plugged into or out of an input. Returns a function that stops it. */
+    fun watchInputs(context: Context, onChange: () -> Unit): () -> Unit {
+        val tim = context.getSystemService(Context.TV_INPUT_SERVICE) as? TvInputManager ?: return {}
+        val cb = object : TvInputManager.TvInputCallback() {
+            override fun onInputStateChanged(inputId: String, state: Int) = onChange()
+            override fun onInputAdded(inputId: String) = onChange()
+            override fun onInputRemoved(inputId: String) = onChange()
+        }
+        return runCatching {
+            tim.registerCallback(cb, android.os.Handler(android.os.Looper.getMainLooper()))
+            val stop: () -> Unit = { runCatching { tim.unregisterCallback(cb) } }
+            stop
+        }.getOrDefault {}
     }
 
     /** Switches the TV to an input through its own Live TV app. */

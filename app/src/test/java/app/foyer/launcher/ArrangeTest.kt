@@ -83,4 +83,15 @@ class ArrangeTest {
         assertEquals(StartTarget.Home, StartTarget.parse("app:"))
         assertEquals(StartTarget.Home, StartTarget.parse(null))
     }
+
+    @Test
+    fun onlyConnectedInputsUnlessTheTvReportsNone() {
+        val hdmi1 = app.foyer.launcher.system.TvInput("1", "HDMI 1")
+        val hdmi2 = app.foyer.launcher.system.TvInput("2", "HDMI 2")
+        val sys = app.foyer.launcher.system.SystemSettings
+        // 0 connected, 1 connected but in standby, 2 disconnected (Android's values).
+        assertEquals(listOf(hdmi1), sys.pickConnected(listOf(hdmi1 to 0, hdmi2 to 2)))
+        assertEquals(listOf(hdmi1, hdmi2), sys.pickConnected(listOf(hdmi1 to 1, hdmi2 to 0)))
+        assertEquals(listOf(hdmi1, hdmi2), sys.pickConnected(listOf(hdmi1 to 2, hdmi2 to 2)))
+    }
 }

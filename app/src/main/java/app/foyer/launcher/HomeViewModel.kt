@@ -423,7 +423,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     fun refreshApps() {
         viewModelScope.launch {
             allApps = withContext(Dispatchers.IO) { Apps.load(foyer) }
-            inputs = withContext(Dispatchers.IO) { SystemSettings.inputs(foyer) }
+            refreshInputs()
             rebuildApps()
         }
     }
@@ -586,8 +586,24 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     /* ---------- Home rows, inputs and start-up ---------- */
 
+    /** Inputs with something plugged in; [allInputs] is every input, for Settings. */
     var inputs by mutableStateOf<List<TvInput>>(emptyList())
         private set
+    var allInputs by mutableStateOf<List<TvInput>>(emptyList())
+        private set
+    private val stopWatchingInputs = SystemSettings.watchInputs(foyer) { refreshInputs() }
+
+    fun refreshInputs() {
+        viewModelScope.launch {
+            inputs = withContext(Dispatchers.IO) { SystemSettings.connectedInputs(foyer) }
+            allInputs = withContext(Dispatchers.IO) { SystemSettings.inputs(foyer) }
+        }
+    }
+
+    override fun onCleared() {
+        stopWatchingInputs()
+        super.onCleared()
+    }
     var showInputsOnHome by mutableStateOf(foyer.prefs.showInputsOnHome)
         private set
     var showRecentOnHome by mutableStateOf(foyer.prefs.showRecentOnHome)
