@@ -1,7 +1,13 @@
 package app.foyer.launcher.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.tv.material3.Icon
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -262,25 +268,27 @@ fun SettingsContent(
 
     Column(Modifier.fillMaxSize().background(Palette.Ink)) {
         TopBar(Screen.SETTINGS, onNavigate = actions::navigate, onSearch = actions::search, tabs = tabs)
-        Row(Modifier.fillMaxSize().padding(start = 44.dp, end = 44.dp, top = 22.dp)) {
+        Row(Modifier.fillMaxSize().padding(start = 44.dp, end = 44.dp, top = 20.dp)) {
             // Sections: moving focus through the list switches the panel, as on TV settings.
-            LazyColumn(Modifier.width(230.dp).fillMaxHeight()) {
+            LazyColumn(Modifier.width(224.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 item {
-                    Text("Settings", Modifier.padding(start = 16.dp, bottom = 10.dp), fontSize = 22.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp)
+                    Text("Settings", Modifier.padding(start = 12.dp, bottom = 10.dp), fontSize = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp)
                 }
                 items(SettingsSection.entries) { s ->
                     RailItem(
                         label = s.label,
+                        icon = sectionIcon(s),
                         selected = s == section,
                         onFocus = { section = s },
                         modifier = if (s == initialSection) Modifier.focusRequester(first) else Modifier,
                     )
                 }
+                item { Spacer(Modifier.height(24.dp)) }
             }
-            Spacer(Modifier.width(28.dp))
+            Spacer(Modifier.width(32.dp))
             Box(Modifier.fillMaxSize()) {
                 Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 40.dp)) {
-                    Text(section.label, Modifier.padding(start = 16.dp, top = 2.dp, bottom = 6.dp), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                    Text(section.label, Modifier.padding(start = 4.dp, top = 4.dp, bottom = 4.dp), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                     SectionBody(section, model, actions)
                 }
             }
@@ -288,24 +296,57 @@ fun SettingsContent(
     }
 }
 
+private fun sectionIcon(s: SettingsSection): ImageVector = when (s) {
+    SettingsSection.HOME -> Icons.House
+    SettingsSection.STARTUP -> Icons.Power
+    SettingsSection.APPS -> Icons.Quick
+    SettingsSection.CONTENT -> Icons.Film
+    SettingsSection.INPUTS -> Icons.Input
+    SettingsSection.DISPLAY -> Icons.Picture
+    SettingsSection.NETWORK -> Icons.Wifi
+    SettingsSection.REMOTES -> Icons.Remote
+    SettingsSection.PERFORMANCE -> Icons.Bolt
+    SettingsSection.UPDATES -> Icons.Download
+    SettingsSection.PRIVACY -> Icons.Shield
+    SettingsSection.SYSTEM -> Icons.Settings
+    SettingsSection.ABOUT -> Icons.Info
+}
+
 @Composable
-private fun RailItem(label: String, selected: Boolean, onFocus: () -> Unit, modifier: Modifier = Modifier) {
+private fun RailItem(label: String, icon: ImageVector, selected: Boolean, onFocus: () -> Unit, modifier: Modifier = Modifier) {
     Surface(
         onClick = onFocus,
         modifier = modifier.fillMaxWidth().height(36.dp).onFocusGained(onFocus),
-        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(10.dp)),
+        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(12.dp)),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (selected) Color.White.copy(alpha = 0.10f) else Color.Transparent,
+            containerColor = if (selected) Color.White.copy(alpha = 0.09f) else Color.Transparent,
             contentColor = if (selected) Color.White else Palette.Dim,
             focusedContainerColor = Color.White,
             focusedContentColor = Color(0xFF111111),
         ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.02f),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
     ) {
-        Box(Modifier.fillMaxSize().padding(horizontal = 16.dp), contentAlignment = androidx.compose.ui.Alignment.CenterStart) {
-            Text(label, fontSize = 12.5.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium)
+        Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(15.dp))
+            Spacer(Modifier.width(12.dp))
+            Text(label, fontSize = 12.5.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
         }
     }
+}
+
+/** A rounded card of rows, with an optional small heading above it, as in phone and TV settings. */
+@Composable
+private fun Group(label: String? = null, content: @Composable ColumnScope.() -> Unit) {
+    if (label != null) SectionLabel(label) else Spacer(Modifier.height(10.dp))
+    Column(
+        Modifier.fillMaxWidth().background(Color(0xFF16171B), RoundedCornerShape(16.dp)).padding(4.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) { content() }
+}
+
+@Composable
+private fun Status(text: String) {
+    Text(text, Modifier.padding(start = 4.dp, top = 2.dp, bottom = 2.dp), fontSize = 11.5.sp, lineHeight = 16.sp, color = Palette.Dim)
 }
 
 @Composable
@@ -318,11 +359,8 @@ private fun SectionBody(section: SettingsSection, m: SettingsModel, a: SettingsA
         SettingsSection.INPUTS -> InputsSection(m, a)
         SettingsSection.DISPLAY, SettingsSection.NETWORK, SettingsSection.REMOTES, SettingsSection.SYSTEM -> {
             val links = m.links[section].orEmpty()
-            if (links.isEmpty()) Note("This TV doesn't offer these settings to other apps. Use the TV's own Settings.")
-            links.forEach { l -> SettingRow(l.title, { a.openLink(l) }, subtitle = l.subtitle) }
-            if (section == SettingsSection.DISPLAY) {
-                Note("Picture and sound are changed in the TV's own settings, which only the TV is allowed to adjust.")
-            }
+            if (links.isEmpty()) Status("This TV keeps these in its own Settings app.")
+            else Group { links.forEach { l -> SettingRow(l.title, { a.openLink(l) }, chevron = true) } }
         }
         SettingsSection.PERFORMANCE -> PerformanceSection(m, a)
         SettingsSection.UPDATES -> UpdatesSection(m, a)
@@ -333,187 +371,163 @@ private fun SectionBody(section: SettingsSection, m: SettingsModel, a: SettingsA
 
 @Composable
 private fun HomeSection(m: SettingsModel, a: SettingsActions) {
-    val status = when (m.homeMode) {
-        HomeMode.DEFAULT -> "Froyer is the TV's home screen."
-        HomeMode.REDIRECT -> if (m.redirectEnabled) "Froyer opens when you press Home, through the Home button service."
-        else "The Home button service is paused: Home opens the TV's own home screen."
-        HomeMode.NONE -> "Not set up: pressing Home opens the TV's own home screen."
-    }
-    Note(status)
-    SettingRow(
-        "Home button service",
-        a::openRedirectSettings,
-        subtitle = "Opens Froyer when you press Home or turn on the TV. Turn on Froyer Home button in Accessibility.",
-        value = if (m.redirectServiceOn) "On" else "Off",
-    )
-    if (m.redirectServiceOn) {
-        ToggleRow("Send Home to Froyer", m.redirectEnabled, a::setRedirectEnabled,
-            subtitle = "Turn off to use the TV's own home screen without removing the service.")
-    }
-    SettingRow(
-        if (m.proBusy) "Pro mode: working…" else "Pro mode",
-        a::runProMode,
-        enabled = !m.proBusy,
-        subtitle = "Makes Froyer the TV's only home screen, with no flash at start-up. Needs Developer options and USB debugging on.",
-        value = if (m.homeMode == HomeMode.DEFAULT) "On" else null,
-    )
-    m.proMessage?.let { Note(it) }
-    if (m.proDisabled.isNotEmpty()) {
-        SettingRow("Restore the TV's own home screen", a::restoreTvHome, enabled = !m.proBusy,
-            subtitle = "Switches back on: ${m.proDisabled.joinToString()}. Do this before uninstalling Froyer.")
-    }
-    SettingRow("Run setup again", a::reopenSetup, subtitle = "The three-step setup from the first start.")
-
-    SectionLabel("Size")
-    OptionRow("Standard", !m.compact, { a.setCompact(false) }, subtitle = "Sized for watching from the sofa.")
-    OptionRow("Compact", m.compact, { a.setCompact(true) }, subtitle = "Everything at 85%: more apps and titles fit on screen.")
-
-    SectionLabel("On the home screen")
-    if (m.hasArtwork) {
-        ToggleRow("Films and series", m.showTitlesOnHome, a::setShowTitles,
-            subtitle = "The full-screen preview and the Popular to stream row. Off shows your apps as a grid.")
-        if (m.showTitlesOnHome) {
-            ToggleRow("Top Shelf", m.topShelf, a::setTopShelf,
-                subtitle = "Moving to Netflix, Prime Video or another service shows what's popular on it in the preview.")
+    Status(when (m.homeMode) {
+        HomeMode.DEFAULT -> "Froyer is the home screen."
+        HomeMode.REDIRECT -> if (m.redirectEnabled) "Home opens Froyer." else "Paused: Home opens the TV's own home screen."
+        HomeMode.NONE -> "Not set up: Home still opens the TV's own home screen."
+    })
+    Group {
+        SettingRow("Home button service", a::openRedirectSettings, value = if (m.redirectServiceOn) "On" else "Off", chevron = true)
+        if (m.redirectServiceOn) ToggleRow("Send Home to Froyer", m.redirectEnabled, a::setRedirectEnabled)
+        SettingRow(
+            if (m.proBusy) "Pro mode: working…" else "Pro mode", a::runProMode, enabled = !m.proBusy,
+            subtitle = "No flash at start-up. Needs USB debugging.",
+            value = if (m.homeMode == HomeMode.DEFAULT) "On" else null,
+        )
+        if (m.proDisabled.isNotEmpty()) {
+            SettingRow("Restore the TV's home screen", a::restoreTvHome, enabled = !m.proBusy, subtitle = "Do this before uninstalling Froyer.")
         }
+        SettingRow("Run setup again", a::reopenSetup, chevron = true)
     }
-    ToggleRow("Apps row", m.showAppsOnHome, a::setShowApps, subtitle = "Your apps under the preview. Hold OK on an app to move it.")
-    ToggleRow("Recently used", m.showRecentOnHome, a::setShowRecent, subtitle = "The apps you opened last. Kept on this TV only.")
-    if (m.showRecentOnHome && !m.usageAccess) {
-        SettingRow("Include apps opened outside Froyer", a::allowUsageAccess, enabled = !m.proBusy,
-            subtitle = "Lets Froyer read the TV's own list of recently used apps. Without it, Recently used shows apps you open from Froyer.")
+    m.proMessage?.let { Spacer(Modifier.height(6.dp)); Status(it) }
+
+    Group("Size") {
+        OptionRow("Standard", !m.compact, { a.setCompact(false) })
+        OptionRow("Compact", m.compact, { a.setCompact(true) }, subtitle = "85%: more fits on screen")
     }
-    m.usageMessage?.let { Note(it) }
-    if (m.inputs.isNotEmpty()) {
-        ToggleRow("Inputs", m.showInputsOnHome, a::setShowInputs, subtitle = m.inputs.joinToString { it.label })
+
+    Group("On Home") {
+        if (m.hasArtwork) {
+            ToggleRow("Films and series", m.showTitlesOnHome, a::setShowTitles)
+            if (m.showTitlesOnHome) ToggleRow("Top Shelf", m.topShelf, a::setTopShelf, subtitle = "A service's top titles when you move to it")
+        }
+        ToggleRow("Apps", m.showAppsOnHome, a::setShowApps)
+        ToggleRow("Recently used", m.showRecentOnHome, a::setShowRecent)
+        if (m.showRecentOnHome && !m.usageAccess) {
+            SettingRow("Include apps opened outside Froyer", a::allowUsageAccess, enabled = !m.proBusy, chevron = true)
+        }
+        if (m.inputs.isNotEmpty()) ToggleRow("Inputs", m.showInputsOnHome, a::setShowInputs)
+        ToggleRow("Games", m.showGamesOnHome, a::setShowGames)
     }
-    ToggleRow("Games", m.showGamesOnHome, a::setShowGames, subtitle = "A row of the games installed on this TV, when there are any.")
+    m.usageMessage?.let { Spacer(Modifier.height(6.dp)); Status(it) }
 }
 
 @Composable
 private fun StartupSection(m: SettingsModel, a: SettingsActions) {
-    Note("What the TV shows when it turns on or wakes from standby.")
-    OptionRow("Froyer Home", m.startTarget == StartTarget.Home, { a.setStartTarget(StartTarget.Home) })
-    if (m.inputs.isNotEmpty()) {
-        SectionLabel("An input")
+    Status("What the TV shows when it turns on or wakes.")
+    Group { OptionRow("Froyer Home", m.startTarget == StartTarget.Home, { a.setStartTarget(StartTarget.Home) }) }
+    if (m.inputs.isNotEmpty()) Group("Inputs") {
         m.inputs.forEach { i -> OptionRow(i.label, m.startTarget == StartTarget.Input(i.id), { a.setStartTarget(StartTarget.Input(i.id)) }) }
     }
-    SectionLabel("An app")
-    m.apps.filter { it.pkg !in m.hiddenApps }.forEach { app ->
-        OptionRow(app.label, m.startTarget == StartTarget.App(app.pkg), { a.setStartTarget(StartTarget.App(app.pkg)) })
+    Group("Apps") {
+        m.apps.filter { it.pkg !in m.hiddenApps }.forEach { app ->
+            OptionRow(app.label, m.startTarget == StartTarget.App(app.pkg), { a.setStartTarget(StartTarget.App(app.pkg)) })
+        }
     }
-    if (m.homeMode == HomeMode.NONE) {
-        Note("This works once Froyer is set up as the home screen (Home screen, above).")
-    }
+    if (m.homeMode == HomeMode.NONE) { Spacer(Modifier.height(6.dp)); Status("Works once Froyer opens with the Home button.") }
 }
 
 @Composable
 private fun AppsSection(m: SettingsModel, a: SettingsActions) {
-    Note("Choose which apps appear on Home and in Apps. Hidden apps stay installed.")
-    m.apps.forEach { app ->
-        ToggleRow(app.label, app.pkg !in m.hiddenApps, { show -> a.setAppHidden(app.pkg, !show) })
+    Status("Hold OK on any app to move it, add it to a row or uninstall it.")
+    Group("Show on Home") {
+        m.apps.forEach { app -> ToggleRow(app.label, app.pkg !in m.hiddenApps, { show -> a.setAppHidden(app.pkg, !show) }) }
     }
-    SectionLabel("Order and rows")
-    Note("Hold OK on any app on Home or in Apps to move it, add it to a row, hide it or uninstall it.")
-    if (m.customOrder) SettingRow("Reset app order", a::resetOrder, subtitle = "Streaming services first, then A to Z.")
-    m.rows.forEach { r ->
-        SettingRow("Delete row: ${r.name}", { a.deleteRow(r.name) }, subtitle = "${r.pkgs.size} ${if (r.pkgs.size == 1) "app" else "apps"}. The apps stay installed.")
+    if (m.customOrder || m.rows.isNotEmpty()) Group("Order and rows") {
+        if (m.customOrder) SettingRow("Reset app order", a::resetOrder)
+        m.rows.forEach { r ->
+            SettingRow("Delete ${r.name}", { a.deleteRow(r.name) }, value = "${r.pkgs.size} ${if (r.pkgs.size == 1) "app" else "apps"}")
+        }
     }
-    SectionLabel("Manage")
-    SettingRow("Uninstall, storage and permissions", a::openAppSettings, subtitle = "Opens the TV's app settings.")
+    Group { SettingRow("Uninstall, storage and permissions", a::openAppSettings, chevron = true) }
 }
 
 @Composable
 private fun ContentSection(m: SettingsModel, a: SettingsActions) {
-    Note("Where you live decides which streaming service has each film. Now using: ${Regions.firstOrNull { it.first == m.region }?.second ?: m.region}.")
-    OptionRow("Auto", m.regionOverride == null, { a.setRegion(null) }, subtitle = "Follow the TV's language and region setting.")
-    Regions.forEach { (code, name) -> OptionRow(name, m.regionOverride == code, { a.setRegion(code) }) }
-    SectionLabel("Continue watching")
-    Note(when (m.watchNext) {
-        WatchNextAccess.AVAILABLE -> "This TV shares continue watching with Froyer (${m.watchNextCount} items)."
-        WatchNextAccess.OWN_ONLY -> "This TV doesn't share other apps' continue watching with Froyer."
-        WatchNextAccess.BLOCKED -> "This TV keeps continue watching for its own home screen only."
-        WatchNextAccess.MISSING -> "This TV doesn't support continue watching for home screens."
-    })
+    Group("Region") {
+        OptionRow("Auto", m.regionOverride == null, { a.setRegion(null) }, subtitle = Regions.firstOrNull { it.first == m.region }?.second ?: m.region)
+        Regions.forEach { (code, name) -> OptionRow(name, m.regionOverride == code, { a.setRegion(code) }) }
+    }
+    Group {
+        SettingRow("Continue watching", {}, value = when (m.watchNext) {
+            WatchNextAccess.AVAILABLE -> "${m.watchNextCount} items"
+            WatchNextAccess.OWN_ONLY -> "Not shared by this TV"
+            WatchNextAccess.BLOCKED -> "Kept by the TV"
+            WatchNextAccess.MISSING -> "Not supported"
+        })
+    }
 }
 
 @Composable
 private fun InputsSection(m: SettingsModel, a: SettingsActions) {
     if (m.inputs.isEmpty()) {
-        Note("This TV doesn't list its HDMI inputs for other apps. Use the Input button on the remote.")
+        Status("This TV doesn't share its inputs. Use the remote's Input button.")
         return
     }
-    Note("Switch to a console, set-top box or anything else plugged into the TV.")
-    m.inputs.forEach { i -> SettingRow(i.label, { a.openInput(i) }) }
+    Group { m.inputs.forEach { i -> SettingRow(i.label, { a.openInput(i) }, icon = Icons.Input, chevron = true) } }
 }
 
 @Composable
 private fun PerformanceSection(m: SettingsModel, a: SettingsActions) {
     val p = m.profile
-    Note("This TV: ${"%.1f".format(p.totalRamMb / 1024f)} GB memory, ${p.panelWidth}×${p.panelHeight} screen. Recommended: ${p.detected.label}.")
-    OptionRow("Auto", m.tierOverride == null, { a.setTier(null) }, subtitle = "Pick the right mode for this TV (${p.detected.label}).")
-    OptionRow("Lite", m.tierOverride == Tier.LITE, { a.setTier(Tier.LITE) },
-        subtitle = "Lighter images, no fades, memory handed to the app you're watching.")
-    OptionRow("Standard", m.tierOverride == Tier.STANDARD, { a.setTier(Tier.STANDARD) },
-        subtitle = "Full-size artwork with fades.")
-    OptionRow("Premium", m.tierOverride == Tier.PREMIUM, { a.setTier(Tier.PREMIUM) },
-        subtitle = "The sharpest artwork for this screen and faster transitions.")
+    Status("This TV: ${"%.1f".format(p.totalRamMb / 1024f)} GB memory, ${p.panelWidth}×${p.panelHeight} screen.")
+    Group {
+        OptionRow("Auto", m.tierOverride == null, { a.setTier(null) }, subtitle = p.detected.label)
+        OptionRow("Lite", m.tierOverride == Tier.LITE, { a.setTier(Tier.LITE) }, subtitle = "Lightest and fastest")
+        OptionRow("Standard", m.tierOverride == Tier.STANDARD, { a.setTier(Tier.STANDARD) }, subtitle = "Full artwork with fades")
+        OptionRow("Premium", m.tierOverride == Tier.PREMIUM, { a.setTier(Tier.PREMIUM) }, subtitle = "Sharpest artwork")
+    }
 }
 
 @Composable
 private fun UpdatesSection(m: SettingsModel, a: SettingsActions) {
-    Note(when (m.updateState) {
-        UpdateState.IDLE -> "Version ${m.version}."
-        UpdateState.CHECKING -> "Checking for updates…"
-        UpdateState.CHECK_FAILED -> "Couldn't check for updates. Check the internet connection and try again."
-        UpdateState.UP_TO_DATE -> "Froyer is up to date (version ${m.version})."
-        UpdateState.AVAILABLE -> "Version ${m.release?.versionName} is ready to install. You have ${m.version}."
-        UpdateState.NEEDS_PERMISSION -> "Allow Froyer to install apps on the screen that opened, then press Install again."
+    Status(when (m.updateState) {
+        UpdateState.IDLE -> "Version ${m.version}"
+        UpdateState.CHECKING -> "Checking…"
+        UpdateState.CHECK_FAILED -> "Couldn't check. Check the internet connection."
+        UpdateState.UP_TO_DATE -> "Up to date (${m.version})"
+        UpdateState.AVAILABLE -> "Version ${m.release?.versionName} is ready. You have ${m.version}."
+        UpdateState.NEEDS_PERMISSION -> "Allow Froyer to install apps, then press Install again."
         UpdateState.DOWNLOADING -> if (m.updateProgress < 0f) "Downloading…" else "Downloading… ${(m.updateProgress * 100).toInt()}%"
-        UpdateState.INSTALLING -> "Confirm the install on the TV's screen. Froyer restarts when it's done."
-        UpdateState.FAILED -> "The update didn't install. Check the internet connection and try again."
+        UpdateState.INSTALLING -> "Confirm on screen. Froyer restarts when it's done."
+        UpdateState.FAILED -> "The update didn't install. Try again."
     })
-    if (m.updateState == UpdateState.AVAILABLE || m.updateState == UpdateState.NEEDS_PERMISSION || m.updateState == UpdateState.FAILED) {
-        SettingRow("Install version ${m.release?.versionName ?: ""}".trim(), a::installUpdate,
-            subtitle = "Downloads and installs; your list and settings stay.")
+    Group {
+        if (m.updateState == UpdateState.AVAILABLE || m.updateState == UpdateState.NEEDS_PERMISSION || m.updateState == UpdateState.FAILED) {
+            SettingRow("Install ${m.release?.versionName ?: ""}".trim(), a::installUpdate, icon = Icons.Download)
+        }
+        SettingRow("Check for updates", a::checkForUpdate, enabled = m.updateState != UpdateState.CHECKING && m.updateState != UpdateState.DOWNLOADING)
+        ToggleRow("Check automatically", m.autoUpdateCheck, a::setAutoUpdate)
     }
-    SettingRow("Check for updates", a::checkForUpdate, enabled = m.updateState != UpdateState.CHECKING && m.updateState != UpdateState.DOWNLOADING)
-    ToggleRow("Check automatically", m.autoUpdateCheck, a::setAutoUpdate, subtitle = "Once a day. You always choose when to install.")
 }
 
 @Composable
 private fun PrivacySection(m: SettingsModel, a: SettingsActions) {
-    Note(
-        "Froyer has no ads and no tracking. It asks TMDB for film and series details and artwork, " +
-            "and GitHub for updates. Your list and settings stay on this TV.",
-    )
-    SettingRow("Clear My list", a::clearMyList, enabled = m.myListCount > 0, value = "${m.myListCount} saved")
-    SettingRow("Clear cached artwork", a::clearCaches, subtitle = "Frees space; artwork downloads again when needed.")
+    Status("No ads, no tracking. Your list and settings stay on this TV.")
+    Group {
+        SettingRow("Clear My list", a::clearMyList, enabled = m.myListCount > 0, value = "${m.myListCount} saved")
+        SettingRow("Clear cached artwork", a::clearCaches)
+    }
 }
 
 @Composable
 private fun AboutSection(m: SettingsModel) {
     var showReport by remember { mutableStateOf(false) }
-    SectionLabel("This TV")
-    m.deviceDetails.forEach { d -> SettingRow(d.label, {}, value = d.value) }
-    SettingRow("Artwork", {}, value = when (m.artwork) {
-        ArtworkState.READY -> "Connected"
-        ArtworkState.LOADING -> "Loading"
-        ArtworkState.NO_KEY -> "Not set up in this build"
-        ArtworkState.FAILED -> "Can't reach TMDB"
-    })
-    if (m.safetyOff.isNotEmpty()) {
-        SettingRow("Switched off for this TV model", {}, value = m.safetyOff.keys.joinToString(),
-            subtitle = m.safetyOff.values.filter { it.isNotBlank() }.joinToString(" ").ifBlank { null })
+    Group("This TV") {
+        m.deviceDetails.forEach { d -> SettingRow(d.label, {}, value = d.value) }
+        SettingRow("Artwork", {}, value = when (m.artwork) {
+            ArtworkState.READY -> "Connected"
+            ArtworkState.LOADING -> "Loading"
+            ArtworkState.NO_KEY -> "Not set up"
+            ArtworkState.FAILED -> "Can't reach TMDB"
+        })
+        if (m.safetyOff.isNotEmpty()) SettingRow("Switched off on this model", {}, value = m.safetyOff.keys.joinToString())
     }
-    SectionLabel("Help us support more TVs")
-    SettingRow(
-        if (showReport) "Hide compatibility report" else "Send a compatibility report",
-        { showReport = !showReport },
-        subtitle = "Shows exactly what it contains first. You send it from your phone by scanning a code.",
-    )
-    if (showReport) ReportPanel(m.report, m.reportUrl, Modifier.padding(start = 16.dp, top = 10.dp, bottom = 10.dp))
-    Spacer(Modifier.height(8.dp))
-    Note("Film and series data and artwork from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.")
-    Note("Made with Jetpack Compose for TV, Coil, OkHttp, dadb, ZXing and the Inter typeface (SIL Open Font License).")
+    Group {
+        SettingRow(if (showReport) "Hide compatibility report" else "Send a compatibility report", { showReport = !showReport }, icon = Icons.Info)
+    }
+    if (showReport) ReportPanel(m.report, m.reportUrl, Modifier.padding(start = 4.dp, top = 10.dp, bottom = 10.dp))
+    Spacer(Modifier.height(10.dp))
+    Status("Film and series data from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.")
+    Status("Built with Jetpack Compose for TV, Coil, OkHttp, dadb, ZXing and Inter (SIL Open Font License).")
 }

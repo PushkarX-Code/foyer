@@ -45,12 +45,14 @@ fun SettingRow(
     subtitle: String? = null,
     value: String? = null,
     enabled: Boolean = true,
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    chevron: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     Surface(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.fillMaxWidth().heightIn(min = 44.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = 40.dp),
         shape = ClickableSurfaceDefaults.shape(RowShape),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = Color.Transparent,
@@ -60,9 +62,13 @@ fun SettingRow(
             disabledContainerColor = Color.Transparent,
             disabledContentColor = Color.White.copy(alpha = 0.35f),
         ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.02f),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
     ) {
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) {
+                Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(12.dp))
+            }
             Column(Modifier.weight(1f)) {
                 Text(title, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                 if (subtitle != null) {
@@ -77,6 +83,10 @@ fun SettingRow(
             if (trailing != null) {
                 Spacer(Modifier.width(12.dp))
                 trailing()
+            }
+            if (chevron) {
+                Spacer(Modifier.width(8.dp))
+                Icon(Icons.Chevron, contentDescription = null, modifier = Modifier.size(13.dp), tint = LocalContentColor.current.copy(alpha = 0.45f))
             }
         }
     }
@@ -112,7 +122,7 @@ private fun Toggle(on: Boolean) {
 fun SectionLabel(text: String) {
     Text(
         text,
-        modifier = Modifier.padding(start = 16.dp, top = 18.dp, bottom = 6.dp),
+        modifier = Modifier.padding(start = 4.dp, top = 16.dp, bottom = 6.dp),
         fontSize = 11.5.sp,
         fontWeight = FontWeight.SemiBold,
         color = Palette.Faint,

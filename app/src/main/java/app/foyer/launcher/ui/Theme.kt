@@ -83,6 +83,12 @@ object Icons {
     val Trash = stroke("trash", "M4 7h16", "M9 7V4.5h6V7", "M6.5 7l1 13h9l1-13")
     val Back = stroke("back", "M15 5l-7 7 7 7")
     val Chevron = stroke("chevron", "M9 5l7 7-7 7")
+    val House = stroke("house", "M4 11l8-7 8 7", "M6 9.5V20h12V9.5", "M10 20v-5h4v5")
+    val Power = stroke("power", "M12 3v8", "M7.5 6a7.5 7.5 0 1 0 9 0")
+    val Film = stroke("film", "M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z", "M8 4v16", "M16 4v16", "M4 12h16")
+    val Remote = stroke("remote", "M9 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z", "M12 7.5a1.5 1.5 0 1 1 0 3a1.5 1.5 0 0 1 0-3z", "M10.5 15h3", "M10.5 18h3")
+    val Bolt = stroke("bolt", "M13 3L5 13.5h6L10 21l8-10.5h-6z")
+    val Shield = stroke("shield", "M12 3l7 3v5.5c0 4.5-3 8-7 9.5c-4-1.5-7-5-7-9.5V6z")
 }
 
 /** Inter, bundled (Latin subset) so every TV renders the same type regardless of its system font. */
