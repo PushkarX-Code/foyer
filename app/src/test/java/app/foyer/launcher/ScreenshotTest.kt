@@ -307,7 +307,7 @@ class ScreenshotTest {
 
     @Test fun homeTopShelf() = paparazzi.snapshot { Frame { FullHome(fullState()) } }
 
-    @Test fun homeMovingApp() = paparazzi.snapshot { Frame { FullHome(fullState(moving = "primevideo")) } }
+    @Test fun homeMovingApp() = paparazzi.snapshot { Frame { FullHome(fullState(moving = "primevideo")); app.foyer.launcher.ui.MoveHint() } }
 
     @Test
     fun quickSettings() = paparazzi.snapshot {
@@ -326,7 +326,7 @@ class ScreenshotTest {
     fun appMenu() = paparazzi.snapshot {
         Frame {
             FullHome(fullState())
-            AppMenu(apps[0], listOf(AppRow("Music", listOf("spotify")), AppRow("Kids", listOf("netflix"))), canMove = true, object : AppMenuActions {})
+            AppMenu(apps[2], androidx.compose.ui.geometry.Rect(792f, 697f, 1112f, 877f), listOf(AppRow("Music", listOf("spotify"))), canMove = true, object : AppMenuActions {})
         }
     }
 

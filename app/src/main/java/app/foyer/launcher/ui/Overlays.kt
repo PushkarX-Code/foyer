@@ -9,6 +9,8 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -34,6 +36,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.activity.compose.BackHandler
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -226,72 +236,151 @@ fun QuickSettings(vm: app.foyer.launcher.HomeViewModel) {
 /* ---------------------------------------------------------------- App menu */
 
 interface AppMenuActions {
+    fun open() {}
     fun move() {}
-    fun toFront() {}
     fun toggleRow(name: String) {}
     fun hide() {}
     fun info() {}
     fun uninstall() {}
 }
 
-/** Opened by holding OK on an app. [canMove] is false where the order can't change (recent apps, rows). */
+private enum class MenuPage { MAIN, ROWS, NAME }
+
+/**
+ * Opened by holding OK on an app: the app lifts where it is and a short list of actions opens
+ * beside it, like a phone's long-press menu. [anchor] is the tile's position on screen in pixels.
+ */
 @Composable
-fun AppMenu(app: TvApp, rows: List<AppRow>, canMove: Boolean, actions: AppMenuActions) {
+fun AppMenu(app: TvApp, anchor: Rect?, rows: List<AppRow>, canMove: Boolean, actions: AppMenuActions) {
+    var page by remember { mutableStateOf(MenuPage.MAIN) }
     val first = remember { FocusRequester() }
-    LaunchedEffect(Unit) { first.requestFocusWhenReady() }
-    var naming by remember { mutableStateOf(false) }
-    Overlay(Alignment.Center) {
-        Column(
-            Modifier.width(460.dp).heightIn(max = 500.dp)
-                .background(PanelColor, PanelShape).border(1.dp, Palette.Stroke, PanelShape)
-                .padding(18.dp)
-                .trapFocus()
-                .verticalScroll(rememberScrollState()),
+    BackHandler(enabled = page != MenuPage.MAIN) { page = MenuPage.MAIN }
+
+    val d = LocalDensity.current
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.62f))) {
+        // Inside the box: its content is composed during layout, after effects outside it run.
+        LaunchedEffect(page) { first.requestFocusWhenReady() }
+        val screenW = maxWidth
+        val screenH = maxHeight
+        val tileW = anchor?.let { with(d) { it.width.toDp() } } ?: 160.dp
+        val tileH = anchor?.let { with(d) { it.height.toDp() } } ?: 90.dp
+        val tileX = anchor?.let { with(d) { it.left.toDp() } } ?: (screenW - tileW - MenuWidth - 18.dp) / 2
+        val tileY = anchor?.let { with(d) { it.top.toDp() } } ?: (screenH - tileH) / 2
+        val menuW = if (page == MenuPage.NAME) 260.dp else MenuWidth
+        val right = tileX + tileW + 18.dp
+        val menuX = if (right + menuW <= screenW - 24.dp) right else (tileX - 18.dp - menuW).coerceAtLeast(24.dp)
+
+        // The app itself, lifted.
+        val shape = RoundedCornerShape(10.dp)
+        Box(
+            Modifier.offset(tileX, tileY).size(tileW, tileH)
+                .graphicsLayer { scaleX = 1.08f; scaleY = 1.08f }
+                .shadow(24.dp, shape)
+                .clip(shape)
+                .background(Color(0xFF1A1C22))
+                .border(2.dp, Color.White, shape),
+            contentAlignment = Alignment.Center,
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 6.dp, bottom = 10.dp)) {
-                Box(Modifier.size(width = 96.dp, height = 54.dp).background(Color(0xFF1A1C22), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
-                    if (app.isBanner) Image(app.art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                    else Image(app.art, null, Modifier.size(30.dp))
+            if (app.isBanner) Image(app.art, app.label, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            else Image(app.art, app.label, Modifier.size(36.dp))
+        }
+
+        // The menu beside it, centred on the app and kept on screen.
+        Box(
+            Modifier.fillMaxSize().layout { m, c ->
+                val margin = 24.dp.roundToPx()
+                val p = m.measure(Constraints(maxWidth = menuW.roundToPx(), maxHeight = c.maxHeight - 2 * margin))
+                val centre = (tileY + tileH / 2).roundToPx()
+                val y = (centre - p.height / 2).coerceIn(margin, (c.maxHeight - margin - p.height).coerceAtLeast(margin))
+                layout(c.maxWidth, c.maxHeight) { p.place(menuX.roundToPx(), y) }
+            },
+        ) {
+            Column(
+                Modifier.width(menuW)
+                    .shadow(30.dp, MenuShape)
+                    .background(Color(0xFF1C1D22), MenuShape)
+                    .border(1.dp, Palette.Stroke, MenuShape)
+                    .padding(6.dp)
+                    .trapFocus()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                val f = Modifier.focusRequester(first)
+                when (page) {
+                    MenuPage.MAIN -> {
+                        MenuButton(Icons.Play, "Open", actions::open, f)
+                        if (canMove) MenuButton(Icons.Arrows, "Move", actions::move)
+                        MenuButton(Icons.Rows, "Add to row", { page = MenuPage.ROWS }, chevron = true)
+                        MenuButton(Icons.EyeOff, "Hide", actions::hide)
+                        MenuButton(Icons.Info, "App info", actions::info)
+                        Box(Modifier.padding(horizontal = 10.dp, vertical = 4.dp).fillMaxWidth().height(1.dp).background(Palette.Stroke))
+                        MenuButton(Icons.Trash, "Uninstall", actions::uninstall, danger = true)
+                    }
+                    MenuPage.ROWS -> {
+                        MenuButton(Icons.Back, "Back", { page = MenuPage.MAIN }, f)
+                        Box(Modifier.padding(horizontal = 10.dp, vertical = 4.dp).fillMaxWidth().height(1.dp).background(Palette.Stroke))
+                        rows.forEach { r ->
+                            MenuButton(Icons.Rows, r.name, { actions.toggleRow(r.name) }, checked = app.pkg in r.pkgs)
+                        }
+                        MenuButton(Icons.Plus, "New row", { page = MenuPage.NAME })
+                    }
+                    MenuPage.NAME -> NewRowField(first) { name ->
+                        if (name.isNotBlank()) actions.toggleRow(name.trim())
+                        page = MenuPage.ROWS
+                    }
                 }
-                Spacer(Modifier.width(14.dp))
-                Text(app.label, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            val firstMod = Modifier.focusRequester(first)
-            if (canMove) {
-                SettingRow("Move", actions::move, firstMod, subtitle = "Then use left and right to place it, and press OK.")
-                SettingRow("Move to the front", actions::toFront)
-            }
-            SectionLabel("Rows on Home")
-            rows.forEachIndexed { i, r ->
-                OptionRow(r.name, app.pkg in r.pkgs, { actions.toggleRow(r.name) }, modifier = if (!canMove && i == 0) firstMod else Modifier)
-            }
-            if (naming) {
-                NewRowField(onDone = { name -> naming = false; if (name.isNotBlank()) actions.toggleRow(name.trim()) })
-            } else {
-                SettingRow("New row with this app", { naming = true },
-                    modifier = if (!canMove && rows.isEmpty()) firstMod else Modifier,
-                    subtitle = "Name it, for example Kids, Music or Sport.")
-            }
-            SectionLabel("App")
-            SettingRow("Hide from Home", actions::hide, subtitle = "It stays installed. Show it again in Settings, Apps.")
-            SettingRow("App info", actions::info, subtitle = "Storage, permissions and force stop.")
-            SettingRow("Uninstall", actions::uninstall)
+        }
+    }
+}
+
+private val MenuWidth = 208.dp
+private val MenuShape = RoundedCornerShape(18.dp)
+
+@Composable
+private fun MenuButton(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    danger: Boolean = false,
+    checked: Boolean = false,
+    chevron: Boolean = false,
+) {
+    val red = Color(0xFFFF6B61)
+    Surface(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth().height(38.dp),
+        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(12.dp)),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = Color.Transparent,
+            contentColor = if (danger) red else Color.White,
+            focusedContainerColor = if (danger) red else Color.White,
+            focusedContentColor = if (danger) Color.White else Color(0xFF111111),
+        ),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
+    ) {
+        Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(12.dp))
+            Text(label, fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (checked) Icon(Icons.Check, contentDescription = "In this row", modifier = Modifier.size(15.dp))
+            if (chevron) Icon(Icons.Chevron, contentDescription = null, modifier = Modifier.size(13.dp), tint = LocalContentColor.current.copy(alpha = 0.5f))
         }
     }
 }
 
 @Composable
-private fun NewRowField(onDone: (String) -> Unit) {
+private fun NewRowField(field: FocusRequester, onDone: (String) -> Unit) {
     var name by remember { mutableStateOf("") }
     var focused by remember { mutableStateOf(false) }
-    val field = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
-    LaunchedEffect(Unit) { field.requestFocusWhenReady(); keyboard?.show() }
-    Row(Modifier.padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    LaunchedEffect(Unit) { keyboard?.show() }
+    Column(Modifier.padding(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(
-            Modifier.weight(1f).height(40.dp)
-                .background(if (focused) Color.White else Color.White.copy(alpha = 0.08f), RoundedCornerShape(50))
-                .padding(horizontal = 16.dp),
+            Modifier.fillMaxWidth().height(38.dp)
+                .background(if (focused) Color.White else Color.White.copy(alpha = 0.08f), RoundedCornerShape(12.dp))
+                .padding(horizontal = 12.dp),
             contentAlignment = Alignment.CenterStart,
         ) {
             val color = if (focused) Color(0xFF111111) else Color.White
@@ -300,7 +389,7 @@ private fun NewRowField(onDone: (String) -> Unit) {
                 value = name,
                 onValueChange = { name = it.take(24) },
                 singleLine = true,
-                textStyle = TextStyle(fontFamily = Inter, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = color),
+                textStyle = TextStyle(fontFamily = Inter, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = color),
                 cursorBrush = SolidColor(color),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { keyboard?.hide(); onDone(name) }),
@@ -313,7 +402,29 @@ private fun NewRowField(onDone: (String) -> Unit) {
                     },
             )
         }
-        Spacer(Modifier.width(10.dp))
-        ActionButton("Add", { keyboard?.hide(); onDone(name) })
+        MenuButton(Icons.Check, "Create row", { keyboard?.hide(); onDone(name) })
+    }
+}
+
+/** Shown at the bottom of the screen while an app is being moved. */
+@Composable
+fun MoveHint() {
+    Box(Modifier.fillMaxSize().padding(bottom = 28.dp), contentAlignment = Alignment.BottomCenter) {
+        Row(
+            Modifier.background(Color(0xF01C1D22), RoundedCornerShape(50)).border(1.dp, Palette.Stroke, RoundedCornerShape(50))
+                .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Arrows, contentDescription = null, modifier = Modifier.size(15.dp))
+            Spacer(Modifier.width(8.dp))
+            Text("Move", fontSize = 12.sp, fontWeight = FontWeight.Medium)
+            Spacer(Modifier.width(16.dp))
+            Box(Modifier.background(Color.White, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 3.dp)) {
+                Text("OK", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF111111))
+            }
+            Spacer(Modifier.width(8.dp))
+            Text("Done", fontSize = 12.sp, fontWeight = FontWeight.Medium)
+            Spacer(Modifier.width(8.dp))
+        }
     }
 }

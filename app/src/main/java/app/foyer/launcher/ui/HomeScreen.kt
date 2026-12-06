@@ -33,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
@@ -142,7 +143,7 @@ fun HomeContent(
     onSearch: () -> Unit,
     onToggleList: (Title) -> Unit = {},
     onAppFocus: (String) -> Unit = {},
-    onAppMenu: (TvApp, Boolean) -> Unit = { _, _ -> },
+    onAppMenu: (TvApp, Boolean, Rect) -> Unit = { _, _, _ -> },
     onMove: (Int) -> Unit = {},
     onDrop: () -> Unit = {},
     onInput: (TvInput) -> Unit = {},
@@ -269,7 +270,7 @@ private fun AppsRow(
     state: HomeState,
     onLaunchApp: (String) -> Unit,
     onAppFocus: (String) -> Unit,
-    onAppMenu: (TvApp, Boolean) -> Unit,
+    onAppMenu: (TvApp, Boolean, Rect) -> Unit,
     onMove: (Int) -> Unit,
     onDrop: () -> Unit,
     movable: Boolean,
@@ -304,7 +305,7 @@ private fun AppsRow(
                 app = app,
                 profile = profile,
                 onClick = { onLaunchApp(app.pkg) },
-                onLongClick = { onAppMenu(app, movable) },
+                onLongClick = { onAppMenu(app, movable, it) },
                 onFocus = { onAppFocus(app.pkg) },
                 moving = movable && state.movingPkg == app.pkg,
                 onMove = onMove,
@@ -322,7 +323,7 @@ private fun AppsGrid(
     profile: DeviceProfile,
     state: HomeState,
     onLaunchApp: (String) -> Unit,
-    onAppMenu: (TvApp, Boolean) -> Unit,
+    onAppMenu: (TvApp, Boolean, Rect) -> Unit,
     onMove: (Int) -> Unit,
     onDrop: () -> Unit,
     modifier: Modifier,
@@ -342,7 +343,7 @@ private fun AppsGrid(
                         app = app,
                         profile = profile,
                         onClick = { onLaunchApp(app.pkg) },
-                        onLongClick = { onAppMenu(app, true) },
+                        onLongClick = { onAppMenu(app, true, it) },
                         moving = state.movingPkg == app.pkg,
                         columns = 5,
                         onMove = onMove,

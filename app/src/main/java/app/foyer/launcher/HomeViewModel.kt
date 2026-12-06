@@ -453,9 +453,20 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     var focusTick by mutableStateOf(0)
         private set
 
-    fun openAppMenu(app: TvApp, canMove: Boolean) {
+    /** Where the app's tile is on screen, so its menu opens beside it. */
+    var menuAnchor by mutableStateOf<androidx.compose.ui.geometry.Rect?>(null)
+        private set
+
+    fun openAppMenu(app: TvApp, canMove: Boolean, anchor: androidx.compose.ui.geometry.Rect? = null) {
         menuApp = app
         menuCanMove = canMove
+        menuAnchor = anchor?.takeIf { !it.isEmpty }
+    }
+
+    fun openMenuApp() {
+        val pkg = menuApp?.pkg ?: return
+        menuApp = null
+        launchApp(pkg)
     }
 
     fun closeAppMenu() {

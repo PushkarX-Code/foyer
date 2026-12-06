@@ -11,6 +11,7 @@ import app.foyer.launcher.ui.LocalQuickPanel
 import app.foyer.launcher.ui.QuickEntry
 import app.foyer.launcher.ui.AppMenu
 import app.foyer.launcher.ui.AppMenuActions
+import app.foyer.launcher.ui.MoveHint
 import app.foyer.launcher.ui.QuickSettings
 import app.foyer.launcher.system.Startup
 import app.foyer.launcher.ui.OnboardingScreen
@@ -102,15 +103,16 @@ class MainActivity : ComponentActivity() {
                     Screen.SEARCH -> SearchScreen(vm, profile, loader)
                 }
                 vm.menuApp?.let { app ->
-                    AppMenu(app, vm.appRows, vm.menuCanMove, object : AppMenuActions {
+                    AppMenu(app, vm.menuAnchor, vm.appRows, vm.menuCanMove, object : AppMenuActions {
+                        override fun open() = vm.openMenuApp()
                         override fun move() = vm.startMove()
-                        override fun toFront() = vm.moveToFront()
                         override fun toggleRow(name: String) = vm.toggleInRow(name)
                         override fun hide() = vm.hideMenuApp()
                         override fun info() = vm.menuAppInfo()
                         override fun uninstall() = vm.uninstallMenuApp()
                     })
                 }
+                if (vm.movingPkg != null) MoveHint()
                 if (vm.quickOpen) QuickSettings(vm)
                 }
             }

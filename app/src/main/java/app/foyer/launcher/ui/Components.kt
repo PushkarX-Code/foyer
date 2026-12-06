@@ -29,6 +29,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -208,7 +212,7 @@ fun AppTile(
     profile: DeviceProfile,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    onLongClick: (() -> Unit)? = null,
+    onLongClick: ((Rect) -> Unit)? = null,
     onFocus: (() -> Unit)? = null,
     moving: Boolean = false,
     columns: Int = 1,
@@ -216,11 +220,13 @@ fun AppTile(
     onDrop: () -> Unit = {},
 ) {
     val shape = RoundedCornerShape(10.dp)
+    var bounds by remember { mutableStateOf(Rect.Zero) }
     Surface(
         onClick = onClick,
-        onLongClick = onLongClick,
+        onLongClick = onLongClick?.let { { it(bounds) } },
         modifier = modifier
             .size(width = 160.dp, height = 90.dp)
+            .then(if (onLongClick != null) Modifier.onGloballyPositioned { bounds = it.boundsInRoot() } else Modifier)
             .then(if (onFocus != null) Modifier.onFocusGained(onFocus) else Modifier)
             .moveKeys(moving, columns, onMove, onDrop),
         shape = ClickableSurfaceDefaults.shape(shape),

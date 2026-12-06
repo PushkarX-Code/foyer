@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
@@ -35,7 +36,7 @@ fun AppsScreen(vm: HomeViewModel, profile: DeviceProfile) {
         movingPkg = vm.movingPkg,
         focusPkg = vm.focusPkg,
         focusTick = vm.focusTick,
-        onAppMenu = { vm.openAppMenu(it, canMove = true) },
+        onAppMenu = { app, at -> vm.openAppMenu(app, canMove = true, anchor = at) },
         onMove = vm::moveBy,
         onDrop = vm::endMove,
         onFocusDone = vm::consumeFocus,
@@ -55,7 +56,7 @@ fun AppsContent(
     movingPkg: String? = null,
     focusPkg: String? = null,
     focusTick: Int = 0,
-    onAppMenu: (TvApp) -> Unit = {},
+    onAppMenu: (TvApp, Rect) -> Unit = { _, _ -> },
     onMove: (Int) -> Unit = {},
     onDrop: () -> Unit = {},
     onFocusDone: () -> Unit = {},
@@ -95,7 +96,7 @@ fun AppsContent(
                     app = app,
                     profile = profile,
                     onClick = { onLaunchApp(app.pkg) },
-                    onLongClick = { onAppMenu(app) },
+                    onLongClick = { onAppMenu(app, it) },
                     moving = movingPkg == app.pkg,
                     columns = Columns,
                     onMove = onMove,

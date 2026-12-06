@@ -76,6 +76,13 @@ object Icons {
     val Sound = stroke("sound", "M4 9.5h3.5L12 5.5v13l-4.5-4H4z", "M15.5 9a4 4 0 0 1 0 6", "M18 6.5a7.5 7.5 0 0 1 0 11")
     val Landscape = stroke("landscape", "M5 5h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z", "M4 16l5-5 4 4 2.5-2.5L20 17")
     val Arrows = stroke("arrows", "M8 7l-5 5 5 5", "M16 7l5 5-5 5")
+    val Rows = stroke("rows", "M4 6h16", "M4 12h16", "M4 18h10")
+    val EyeOff = stroke("eyeoff", "M3 3l18 18", "M10.6 6.1A10 10 0 0 1 12 6c5 0 8.5 4.5 9.5 6a17 17 0 0 1-2.6 3.2",
+        "M6.6 6.6A16 16 0 0 0 2.5 12c1 1.5 4.5 6 9.5 6a9.5 9.5 0 0 0 5.4-1.6", "M9.9 9.9a3 3 0 0 0 4.2 4.2")
+    val Info = stroke("info", "M12 3a9 9 0 1 1 0 18a9 9 0 0 1 0-18z", "M12 11v5", "M12 8h0.01")
+    val Trash = stroke("trash", "M4 7h16", "M9 7V4.5h6V7", "M6.5 7l1 13h9l1-13")
+    val Back = stroke("back", "M15 5l-7 7 7 7")
+    val Chevron = stroke("chevron", "M9 5l7 7-7 7")
 }
 
 /** Inter, bundled (Latin subset) so every TV renders the same type regardless of its system font. */
