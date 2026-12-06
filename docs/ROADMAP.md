@@ -71,6 +71,8 @@ comparison) or **Not possible** (no app on Android TV is allowed to do it).
 | USB drive pop-up and Files | PatchWall, Fire | Planned |
 | App manager and debloat | Projectivy, cleanyourtv | Planned |
 | Display test patterns, engineering menus | Projectivy | Planned (nice extra) |
+| **Block ads and trackers on the whole TV** | Brave-style idea; AdGuard DNS | New: filtering DNS (Private DNS with Pro mode, local DNS-only VPN otherwise), allow list. Blocks Xiaomi promotions, trackers, banner ads in free apps. Cannot block YouTube or Prime Video ads: those come in the same stream as the video |
+| **Built-in browser** | Fire TV (Silk), Apple (none), Google (none) | New: Android System WebView, cursor and scroll modes for the remote, voice address entry, EasyList/EasyPrivacy ad and tracker blocking, private mode, quick tiles, downloads with APK install. Netflix/Prime websites won't play in any TV browser |
 | Backup and restore | Projectivy | Planned |
 | In-app updates | Projectivy | Done |
 | Default home with no computer | Projectivy | Done (Home button service, Pro mode with safety checks) |
@@ -102,8 +104,9 @@ Netflix or Prime. The TV's own versions of these keep working alongside Froyer.
    games row.
 3. **Screensaver** (about 2 days): nature, space, films, your photos, clock only,
    clock and weather widgets.
-4. **Tools** (about 6 days): USB pop-up and Files, TV info and speed test, app
-   manager and debloat centre, data saver.
+4. **Tools** (about 11 days): USB pop-up and Files, TV info and speed test, app
+   manager and debloat centre, data saver, TV-wide ad and tracker blocker,
+   Froyer Browser.
 5. **Watching** (about 8 days): exact-title opening, only services you have,
    on-device recommendations, Live tab with guide and your own playlists.
 6. **Family and reach** (about 6 days): Froyer profiles, kids profile with PIN,
