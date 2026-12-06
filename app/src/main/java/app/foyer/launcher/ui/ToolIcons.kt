@@ -38,7 +38,7 @@ import app.foyer.launcher.data.TvApp
 /** The look of the tool tiles. */
 enum class ToolStyle { ILLUSTRATION, WORDMARK, GEOMETRIC, AURORA }
 
-var toolStyle = ToolStyle.ILLUSTRATION
+var toolStyle = ToolStyle.AURORA
 
 @Composable
 fun BuiltinBanner(app: TvApp, style: ToolStyle = toolStyle) {
