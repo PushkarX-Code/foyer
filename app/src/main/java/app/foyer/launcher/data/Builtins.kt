@@ -13,6 +13,7 @@ object Builtins {
 
     val all = listOf(
         TvApp(FILES, "Files", blank, false),
+        TvApp(INFO, "TV info", blank, false),
     )
 
     fun isBuiltin(pkg: String) = pkg.startsWith("froyer.")

@@ -17,6 +17,10 @@ import app.foyer.launcher.data.Files
 import app.foyer.launcher.data.Kind
 import app.foyer.launcher.data.Volume
 import app.foyer.launcher.ui.FilesState
+import app.foyer.launcher.ui.SpeedState
+import app.foyer.launcher.ui.TvInfoState
+import app.foyer.launcher.system.TvInfo
+import app.foyer.launcher.system.SpeedTest
 import app.foyer.launcher.data.Row
 import app.foyer.launcher.data.Services
 import app.foyer.launcher.data.Title
@@ -650,6 +654,36 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             else -> return false
         }
         return true
+    }
+
+    /* ---------- TV info and speed test ---------- */
+
+    var speed by mutableStateOf(SpeedState())
+        private set
+
+    fun tvInfo() = TvInfoState(
+        device = CompatReport.deviceDetails(foyer).filter { it.label != "Froyer" },
+        live = TvInfo.live(foyer),
+        network = TvInfo.network(foyer),
+        volumes = Files.volumes(foyer),
+        speed = speed,
+    )
+
+    fun runSpeedTest() {
+        if (speed.running) return
+        speed = SpeedState(running = true)
+        viewModelScope.launch {
+            speed = try {
+                val ping = SpeedTest.ping(foyer.http)
+                speed = speed.copy(pingMs = ping)
+                val mbps = SpeedTest.download(foyer.http) { m ->
+                    viewModelScope.launch { speed = speed.copy(mbps = m) }
+                }
+                SpeedState(mbps = mbps, pingMs = ping)
+            } catch (e: Exception) {
+                SpeedState(failed = true)
+            }
+        }
     }
 
     /* ---------- Files and USB drives ---------- */

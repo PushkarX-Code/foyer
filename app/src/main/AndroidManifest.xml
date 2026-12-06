@@ -12,6 +12,8 @@
     <uses-permission android:name="com.android.providers.tv.permission.READ_EPG_DATA" />
     <!-- Quick settings shows whether the TV is on Wi-Fi, Ethernet or offline. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- TV info shows Wi-Fi signal strength and band (not the network name). -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <!-- Uninstall from an app's menu; the TV always asks the user to confirm. -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <!-- Recently used row: only read if the user allows it in the TV's settings. -->

@@ -385,7 +385,7 @@ private fun RailItem(label: String, icon: ImageVector, selected: Boolean, onFocu
 
 /** A rounded card of rows, with an optional small heading above it, as in phone and TV settings. */
 @Composable
-private fun Group(label: String? = null, content: @Composable ColumnScope.() -> Unit) {
+internal fun Group(label: String? = null, content: @Composable ColumnScope.() -> Unit) {
     if (label != null) SectionLabel(label) else Spacer(Modifier.height(10.dp))
     Column(
         Modifier.fillMaxWidth().background(Color(0xFF16171B), RoundedCornerShape(16.dp)).padding(4.dp),
@@ -394,7 +394,7 @@ private fun Group(label: String? = null, content: @Composable ColumnScope.() -> 
 }
 
 @Composable
-private fun Status(text: String) {
+internal fun Status(text: String) {
     Text(text, Modifier.padding(start = 4.dp, top = 2.dp, bottom = 2.dp), fontSize = 11.5.sp, lineHeight = 16.sp, color = Palette.Dim)
 }
 

@@ -415,4 +415,18 @@ class ScreenshotTest {
     @Test fun appsWithTools() = paparazzi.snapshot {
         Frame { AppsContent(apps + app.foyer.launcher.data.Builtins.all, profile(Tier.LITE), {}, {}, {}) }
     }
+
+    private val info = app.foyer.launcher.ui.TvInfoState(
+        device = listOf(Detail("Model", "Xiaomi MiTV-AXFU0"), Detail("Android", "14 (API 34)"), Detail("Memory", "1.4 GB, low-memory device"),
+            Detail("Screen", "1366×768 at 60 Hz"), Detail("HDR", "HDR10, HLG"), Detail("Processor", "armeabi-v7a")),
+        live = listOf(Detail("Memory free now", "0.5 GB of 1.4 GB"), Detail("Chip", "Amlogic T950D5"), Detail("On for", "3 h 12 min")),
+        network = listOf(Detail("Connection", "Wi-Fi"), Detail("Signal", "Good (-61 dBm)"), Detail("Link speed", "144 Mbps"), Detail("Band", "5 GHz"),
+            Detail("IP address", "192.168.1.24"), Detail("Private DNS", "Off")),
+        volumes = listOf(tvVol, usb),
+        speed = app.foyer.launcher.ui.SpeedState(mbps = 48.3, pingMs = 18),
+    )
+
+    @Test fun tvInfoOverview() = paparazzi.snapshot { Frame { app.foyer.launcher.ui.TvInfoContent(info, {}, {}) } }
+    @Test fun tvInfoSpeed() = paparazzi.snapshot { Frame { app.foyer.launcher.ui.TvInfoContent(info, {}, {}, app.foyer.launcher.ui.InfoSection.SPEED) } }
+    @Test fun tvInfoStorage() = paparazzi.snapshot { Frame { app.foyer.launcher.ui.TvInfoContent(info, {}, {}, app.foyer.launcher.ui.InfoSection.STORAGE) } }
 }

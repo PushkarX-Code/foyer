@@ -23,4 +23,14 @@ class FilesTest {
         assertEquals("1.5 MB", Files.size(1_572_864))
         assertEquals("28.6 GB", Files.size((28.6 * (1L shl 30)).toLong()))
     }
+
+    @Test
+    fun speedInWords() {
+        val st = app.foyer.launcher.system.SpeedTest
+        assertEquals(80.0, st.mbps(10_000_000, 1_000_000_000), 0.001)
+        assertEquals("Enough for 4K HDR", st.verdict(48.0))
+        assertEquals("Enough for HD", st.verdict(7.5))
+        assertEquals("Too slow for smooth streaming", st.verdict(1.2))
+        assertEquals("Good", app.foyer.launcher.system.TvInfo.signalWords(-60))
+    }
 }
