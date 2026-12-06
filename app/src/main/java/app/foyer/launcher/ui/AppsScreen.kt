@@ -88,7 +88,7 @@ fun AppsContent(
             columns = GridCells.Fixed(Columns),
             contentPadding = PaddingValues(start = 48.dp, end = 48.dp, top = 6.dp, bottom = 40.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(32.dp),
         ) {
             itemsIndexed(apps, key = { _, a -> a.pkg }) { i, app ->
                 val requester = requesters.getOrPut(app.pkg) { FocusRequester() }

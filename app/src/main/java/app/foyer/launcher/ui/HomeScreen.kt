@@ -192,7 +192,7 @@ fun HomeContent(
                 if (state.showApps) {
                     RowTitle("Your apps")
                     AppsRow(state.apps, profile, state, onLaunchApp, onAppFocus, onAppMenu, onMove, onDrop, movable = true, onFocusDone = onFocusDone)
-                    Spacer(Modifier.height(18.dp))
+                    Spacer(Modifier.height(2.dp))
                 }
             } else {
                 // No artwork (or films switched off): the apps are the home screen, as a grid.
@@ -210,7 +210,7 @@ fun HomeContent(
             if (state.recents.size >= 2) {
                 RowTitle("Recently used")
                 AppsRow(state.recents, profile, state, onLaunchApp, onAppFocus, onAppMenu, onMove, onDrop, movable = false, keyPrefix = "r")
-                Spacer(Modifier.height(18.dp))
+                Spacer(Modifier.height(2.dp))
             }
 
             if (showHero) {
@@ -246,13 +246,13 @@ fun HomeContent(
             state.rows.forEach { (name, apps) ->
                 RowTitle(name)
                 AppsRow(apps, profile, state, onLaunchApp, onAppFocus, onAppMenu, onMove, onDrop, movable = false, keyPrefix = "row:$name")
-                Spacer(Modifier.height(18.dp))
+                Spacer(Modifier.height(2.dp))
             }
 
             if (state.games.isNotEmpty()) {
                 RowTitle("Games")
                 AppsRow(state.games, profile, state, onLaunchApp, onAppFocus, onAppMenu, onMove, onDrop, movable = false, keyPrefix = "g")
-                Spacer(Modifier.height(18.dp))
+                Spacer(Modifier.height(2.dp))
             }
             Spacer(Modifier.height(12.dp))
         }
@@ -296,7 +296,8 @@ private fun AppsRow(
     }
     LazyRow(
         state = list,
-        contentPadding = PaddingValues(horizontal = 48.dp, vertical = 6.dp),
+        // Room below for the name of the selected app.
+        contentPadding = PaddingValues(start = 48.dp, end = 48.dp, top = 6.dp, bottom = 22.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         itemsIndexed(apps, key = { _, a -> keyPrefix + a.pkg }) { _, app ->
@@ -334,7 +335,7 @@ private fun AppsGrid(
     LaunchedEffect(state.focusTick) {
         state.focusPkg?.let { requesters[it]?.requestFocusWhenReady(); onFocusDone() }
     }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(32.dp)) {
         apps.chunked(5).forEachIndexed { r, row ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 row.forEachIndexed { c, app ->

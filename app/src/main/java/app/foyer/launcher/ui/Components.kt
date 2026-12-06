@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -223,12 +225,16 @@ fun AppTile(
 ) {
     val shape = RoundedCornerShape(10.dp)
     var bounds by remember { mutableStateOf(Rect.Zero) }
+    var focused by remember { mutableStateOf(false) }
+    // The tile keeps its size; the name hangs below it while selected, as on Apple TV.
+    Box(Modifier.size(width = 160.dp, height = 90.dp)) {
     Surface(
         onClick = onClick,
         onLongClick = onLongClick?.let { { it(bounds) } },
         modifier = modifier
-            .size(width = 160.dp, height = 90.dp)
+            .fillMaxSize()
             .then(if (onLongClick != null) Modifier.onGloballyPositioned { bounds = it.boundsInRoot() } else Modifier)
+            .onFocusChanged { focused = it.isFocused }
             .then(if (onFocus != null) Modifier.onFocusGained(onFocus) else Modifier)
             .moveKeys(moving, columns, onMove, onDrop),
         shape = ClickableSurfaceDefaults.shape(shape),
@@ -255,6 +261,11 @@ fun AppTile(
                 Icon(Icons.Arrows, contentDescription = "Moving ${app.label}", modifier = Modifier.size(26.dp), tint = Color.White)
             }
         }
+    }
+    if (focused && !moving && (app.isBanner || Builtins.isBuiltin(app.pkg))) {
+        Text(app.label, Modifier.align(Alignment.BottomCenter).offset(y = 24.dp), fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+            color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
     }
 }
 

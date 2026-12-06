@@ -28,6 +28,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
+import androidx.core.view.doOnNextLayout
 import app.foyer.launcher.FoyerApp
 import app.foyer.launcher.data.Files
 import app.foyer.launcher.data.Kind
@@ -82,6 +83,7 @@ class BrowserActivity : ComponentActivity() {
             // Clicks come from the pointer, so the page itself never takes the D-pad.
             isFocusable = false
             isFocusableInTouchMode = false
+            setBackgroundColor(0xFF08090C.toInt())
             webViewClient = Client()
             webChromeClient = object : WebChromeClient() {
                 override fun onProgressChanged(view: WebView, newProgress: Int) { state.progress = newProgress / 100f }
@@ -116,7 +118,9 @@ class BrowserActivity : ComponentActivity() {
         state.home = false
         state.pointer = true
         web.loadUrl(url)
-        cx = web.width / 2f; cy = web.height / 3f
+        // The page view is attached on the next frame; centre the pointer once it has a size.
+        if (web.isLaidOut && web.width > 0) { cx = web.width / 2f; cy = web.height / 3f }
+        else web.doOnNextLayout { cx = web.width / 2f; cy = web.height / 3f }
     }
 
     private fun home() {
