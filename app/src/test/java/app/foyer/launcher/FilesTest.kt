@@ -52,4 +52,12 @@ class FilesTest {
         assertEquals("Used yesterday", app.foyer.launcher.ui.lastUsedWords(now - 86_400_000, now))
         assertEquals("Not used this week", app.foyer.launcher.ui.lastUsedWords(0, now))
     }
+
+    @Test
+    fun adBlockCommands() {
+        val ab = app.foyer.launcher.system.AdBlock
+        assertEquals(listOf("settings put global private_dns_specifier dns.adguard-dns.com", "settings put global private_dns_mode hostname"),
+            ab.commands(app.foyer.launcher.system.AdBlock.Level.ADS))
+        assertEquals("settings put global private_dns_mode opportunistic", ab.commands(app.foyer.launcher.system.AdBlock.Level.OFF).first())
+    }
 }

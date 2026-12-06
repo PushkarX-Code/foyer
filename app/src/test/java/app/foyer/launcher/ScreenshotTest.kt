@@ -440,4 +440,8 @@ class ScreenshotTest {
 
     @Test fun managerApps() = paparazzi.snapshot { Frame { app.foyer.launcher.ui.AppManagerContent(manager, object : app.foyer.launcher.ui.ManagerActions {}) } }
     @Test fun managerClean() = paparazzi.snapshot { Frame { app.foyer.launcher.ui.AppManagerContent(manager, object : app.foyer.launcher.ui.ManagerActions {}, app.foyer.launcher.ui.ManagerSection.CLEAN) } }
+
+    @Test fun settingsPrivacy() = paparazzi.snapshot {
+        Frame { SettingsContent(settingsModel().copy(adLevel = app.foyer.launcher.system.AdBlock.Level.ADS), object : SettingsActions {}, initialSection = SettingsSection.PRIVACY) }
+    }
 }

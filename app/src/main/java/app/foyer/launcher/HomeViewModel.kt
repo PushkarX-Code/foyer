@@ -24,6 +24,7 @@ import app.foyer.launcher.ui.FilesState
 import app.foyer.launcher.ui.SpeedState
 import app.foyer.launcher.ui.TvInfoState
 import app.foyer.launcher.system.TvInfo
+import app.foyer.launcher.system.AdBlock
 import app.foyer.launcher.system.SpeedTest
 import app.foyer.launcher.data.Row
 import app.foyer.launcher.data.Services
@@ -716,6 +717,29 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun uninstall(pkg: String) { Apps.uninstall(foyer, pkg) }
     fun appInfo(pkg: String) { Apps.openInfo(foyer, pkg) }
+
+    /* ---------- Ad and tracker blocker ---------- */
+
+    var adLevel by mutableStateOf(AdBlock.current(foyer))
+        private set
+    var adMessage by mutableStateOf<String?>(null)
+        private set
+
+    fun changeAdLevel(level: AdBlock.Level) {
+        if (proBusy) return
+        proBusy = true
+        adMessage = "Look at the TV: if it asks to allow debugging, choose Always allow, then OK."
+        viewModelScope.launch {
+            val r = ProMode.setDns(foyer, level)
+            adMessage = when {
+                r is ProMode.Outcome.Done -> { adLevel = level; if (level.host == null) "Blocking is off." else "On for every app. Changes reach apps as they reconnect." }
+                (r as ProMode.Outcome.Failed).problem == ProMode.Problem.DEBUGGING_OFF -> "Blocking needs USB debugging. Turn it on in Developer options, then try again."
+                r.problem == ProMode.Problem.NOT_ALLOWED -> "The TV didn't allow it. Try again and choose Always allow."
+                else -> "This TV doesn't support Private DNS, so blocking can't be switched on."
+            }
+            proBusy = false
+        }
+    }
 
     /* ---------- TV info and speed test ---------- */
 

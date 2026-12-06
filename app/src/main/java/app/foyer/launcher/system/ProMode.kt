@@ -117,6 +117,15 @@ object ProMode {
         Outcome.Done(changed)
     }
 
+    /** Switches the TV's Private DNS to [level] and checks the TV kept it. */
+    suspend fun setDns(context: Context, level: AdBlock.Level): Outcome = withAdb(context) { adb ->
+        AdBlock.commands(level).forEach { adb.shell(it) }
+        val mode = adb.shell("settings get global private_dns_mode").allOutput.trim()
+        val host = adb.shell("settings get global private_dns_specifier").allOutput.trim()
+        val ok = if (level.host == null) mode != "hostname" else mode == "hostname" && host == level.host
+        if (ok) Outcome.Done(emptyList()) else Outcome.Failed(Problem.REFUSED, "$mode $host")
+    }
+
     /** Sends the remote's sleep key. Only used once the TV already trusts Froyer's key. */
     suspend fun sleep(context: Context): Outcome = withAdb(context) { adb ->
         adb.shell("input keyevent KEYCODE_SLEEP")

@@ -62,6 +62,7 @@ import app.foyer.launcher.system.SystemSettings
 import app.foyer.launcher.system.TvInput
 import app.foyer.launcher.system.StartTarget
 import app.foyer.launcher.data.AppRow
+import app.foyer.launcher.system.AdBlock
 import app.foyer.launcher.screensaver.Ambient
 import app.foyer.launcher.screensaver.AmbientStyle
 
@@ -133,6 +134,8 @@ data class SettingsModel(
     /** A picture from the chosen style for the preview card. */
     val ambientPreview: Any? = null,
     val dataSaver: Boolean = false,
+    val adLevel: AdBlock.Level = AdBlock.Level.OFF,
+    val adMessage: String? = null,
 )
 
 /** What Settings can do. Defaults do nothing, so tests only override what they need. */
@@ -174,6 +177,7 @@ interface SettingsActions {
     fun startScreensaver() {}
     fun useAsTvScreensaver() {}
     fun setDataSaver(on: Boolean) {}
+    fun setAdLevel(level: AdBlock.Level) {}
 }
 
 /** Countries offered for streaming availability; the TV's own setting is "Auto". */
@@ -247,6 +251,8 @@ fun SettingsScreen(vm: HomeViewModel, profile: DeviceProfile) {
         weatherCity = vm.weatherCity,
         dreamMessage = vm.dreamMessage,
         dataSaver = vm.dataSaver,
+        adLevel = vm.adLevel,
+        adMessage = vm.adMessage,
         ambientPreview = androidx.compose.runtime.produceState<Any?>(null, vm.ambientStyle) {
             value = runCatching { Ambient.preview(app, vm.ambientStyle) }.getOrNull()
         }.value,
@@ -267,6 +273,7 @@ fun SettingsScreen(vm: HomeViewModel, profile: DeviceProfile) {
             override fun startScreensaver() = vm.startScreensaver()
             override fun useAsTvScreensaver() = vm.useAsTvScreensaver()
             override fun setDataSaver(on: Boolean) = vm.changeDataSaver(on)
+            override fun setAdLevel(level: AdBlock.Level) = vm.changeAdLevel(level)
             override fun setTier(tier: Tier?) = app.setTier(tier)
             override fun openRedirectSettings() { vm.openRedirectSettings() }
             override fun setRedirectEnabled(on: Boolean) = vm.changeRedirectEnabled(on)
@@ -657,6 +664,13 @@ private fun UpdatesSection(m: SettingsModel, a: SettingsActions) {
 @Composable
 private fun PrivacySection(m: SettingsModel, a: SettingsActions) {
     Status("No ads, no tracking. Your list and settings stay on this TV.")
+    Group("Block ads and trackers on the whole TV") {
+        AdBlock.Level.entries.forEach { l ->
+            OptionRow(l.label, m.adLevel == l, { a.setAdLevel(l) }, subtitle = l.about)
+        }
+    }
+    Spacer(Modifier.height(6.dp))
+    Status(m.adMessage ?: "Works in every app and browser. Ads that are part of the video itself, as on YouTube and Prime Video, can't be blocked this way.")
     Group {
         SettingRow("Clear My list", a::clearMyList, enabled = m.myListCount > 0, value = "${m.myListCount} saved")
         SettingRow("Clear cached artwork", a::clearCaches)
