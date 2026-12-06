@@ -413,7 +413,15 @@ class ScreenshotTest {
     @Test fun usbPopup() = paparazzi.snapshot {
         Frame {
             FullHome(fullState().copy(apps = apps + app.foyer.launcher.data.Builtins.all))
-            app.foyer.launcher.ui.UsbPopup(usb, {}, {})
+            app.foyer.launcher.ui.UsbPopup(usb, {}, {}, animate = false)
+        }
+    }
+
+    @Test fun toolIcons() = paparazzi.snapshot {
+        Frame {
+            androidx.compose.foundation.layout.Row(Modifier.fillMaxSize().padding(80.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(40.dp)) {
+                app.foyer.launcher.data.Builtins.all.forEach { app.foyer.launcher.ui.ToolIcon(it.pkg, 160.dp) }
+            }
         }
     }
 

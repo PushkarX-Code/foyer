@@ -258,25 +258,6 @@ fun AppTile(
     }
 }
 
-/** Froyer's own tools get a designed banner: a deep colour, the tool's icon and its name. */
-@Composable
-fun BuiltinBanner(app: TvApp) {
-    val (icon, top, bottom) = when (app.pkg) {
-        Builtins.FILES -> Triple(Icons.Folder, Color(0xFF2B5BD7), Color(0xFF14286B))
-        Builtins.BROWSER -> Triple(Icons.Globe, Color(0xFF138A8A), Color(0xFF0A3F49))
-        Builtins.INFO -> Triple(Icons.Tv, Color(0xFF6A4BD8), Color(0xFF2B1A66))
-        Builtins.MANAGER -> Triple(Icons.Package, Color(0xFFD9822B), Color(0xFF6B320F))
-        else -> Triple(Icons.Quick, Color(0xFF3A3D46), Color(0xFF1A1C22))
-    }
-    Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(top, bottom))), contentAlignment = Alignment.Center) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp), tint = Color.White)
-            Spacer(Modifier.width(10.dp))
-            Text(app.label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
-        }
-    }
-}
-
 /** While active, the D-pad moves the item instead of focus, and OK drops it. */
 fun Modifier.moveKeys(active: Boolean, columns: Int, onMove: (Int) -> Unit, onDrop: () -> Unit): Modifier =
     if (!active) this else onPreviewKeyEvent { e ->

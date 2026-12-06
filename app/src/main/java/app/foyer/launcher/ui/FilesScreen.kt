@@ -101,7 +101,7 @@ fun FilesContent(state: FilesState, actions: FilesActions, loader: ImageLoader?)
                     RailRow(
                         label = v.name,
                         sub = "${Files.size(v.free)} free",
-                        icon = if (v.removable) Icons.Usb else Icons.HardDrive,
+                        icon = if (v.removable) Icons.UsbDrive else Icons.HardDrive,
                         selected = v == state.volume,
                         onClick = { actions.openVolume(v) },
                     )
@@ -244,7 +244,7 @@ fun RailRow(label: String, sub: String?, icon: ImageVector, selected: Boolean, o
 
 /** A rounded pill button, as on the screensaver card. */
 @Composable
-fun CardPill(label: String, icon: ImageVector?, primary: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun CardPill(label: String, icon: ImageVector?, primary: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, fill: Boolean = false) {
     Surface(
         onClick = onClick,
         enabled = enabled,
@@ -260,7 +260,11 @@ fun CardPill(label: String, icon: ImageVector?, primary: Boolean, onClick: () ->
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.05f),
     ) {
-        Row(Modifier.fillMaxHeight().padding(start = if (icon != null) 14.dp else 18.dp, end = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxHeight().then(if (fill) Modifier.fillMaxWidth() else Modifier).padding(start = if (icon != null) 14.dp else 18.dp, end = 18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
             if (icon != null) {
                 Icon(icon, contentDescription = null, modifier = Modifier.size(13.dp))
                 Spacer(Modifier.width(8.dp))

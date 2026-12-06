@@ -475,29 +475,43 @@ fun ActionMenu(title: String, items: List<MenuItem>) {
     }
 }
 
-/** A USB drive was connected while Froyer is on screen. */
+/**
+ * A USB drive was connected while Froyer is on screen: a card slides in at the bottom right, as
+ * notifications do on Apple TV, and slides away on its own after a few seconds.
+ */
 @Composable
-fun UsbPopup(volume: Volume, onOpen: () -> Unit, onDismiss: () -> Unit) {
+fun UsbPopup(volume: Volume, onOpen: () -> Unit, onDismiss: () -> Unit, animate: Boolean = true) {
     val first = remember { FocusRequester() }
+    val shown = remember { androidx.compose.animation.core.MutableTransitionState(!animate) }.apply { targetState = true }
     LaunchedEffect(Unit) { first.requestFocusWhenReady() }
-    LaunchedEffect(volume) { kotlinx.coroutines.delay(20_000); onDismiss() }
-    Overlay(Alignment.Center, scrim = 0.55f) {
-        Column(
-            Modifier.width(380.dp).shadow(30.dp, PanelShape).background(PanelColor, PanelShape)
-                .border(1.dp, Palette.Stroke, PanelShape).padding(22.dp).trapFocus(),
-            horizontalAlignment = Alignment.CenterHorizontally,
+    LaunchedEffect(volume) { kotlinx.coroutines.delay(12_000); onDismiss() }
+    Box(Modifier.fillMaxSize().padding(end = 28.dp, bottom = 28.dp), contentAlignment = Alignment.BottomEnd) {
+        androidx.compose.animation.AnimatedVisibility(
+            visibleState = shown,
+            enter = androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.tween(380)) { it + 60 } +
+                androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(380)),
         ) {
-            Box(Modifier.size(48.dp).background(Color.White.copy(alpha = 0.1f), androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
-                Icon(Icons.Usb, contentDescription = null, modifier = Modifier.size(22.dp))
-            }
-            Spacer(Modifier.height(12.dp))
-            Text(volume.name, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            Text("${Files.size(volume.free)} free of ${Files.size(volume.total)}",
-                fontSize = 11.5.sp, color = Palette.Dim)
-            Spacer(Modifier.height(18.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                CardPill("Open", Icons.Folder, primary = true, onClick = onOpen, modifier = Modifier.focusRequester(first))
-                CardPill("Not now", null, primary = false, onClick = onDismiss)
+            Column(
+                Modifier.width(330.dp).shadow(28.dp, RoundedCornerShape(20.dp))
+                    .background(Color(0xFF1C1D22), RoundedCornerShape(20.dp))
+                    .border(1.dp, Palette.Stroke, RoundedCornerShape(20.dp))
+                    .padding(14.dp).trapFocus(),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(42.dp).background(Color.White.copy(alpha = 0.08f), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+                        Icon(Icons.UsbDrive, contentDescription = null, modifier = Modifier.size(20.dp))
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(volume.name, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("Connected · ${Files.size(volume.free)} free", fontSize = 11.sp, color = Palette.Dim)
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CardPill("Open", null, primary = true, onClick = onOpen, modifier = Modifier.weight(1f).focusRequester(first), fill = true)
+                    CardPill("Dismiss", null, primary = false, onClick = onDismiss, modifier = Modifier.weight(1f), fill = true)
+                }
             }
         }
     }
