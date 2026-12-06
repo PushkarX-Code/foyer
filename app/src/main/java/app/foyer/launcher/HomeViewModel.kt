@@ -187,7 +187,10 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                     ProMode.Problem.NOT_ALLOWED ->
                         "The TV didn't allow it. Try again and choose Always allow on the TV's prompt."
                     ProMode.Problem.REFUSED ->
-                        "This TV kept its own home screen. The Home button service still sends you to Froyer."
+                        "This TV kept its own home screen, so nothing was changed. The Home button service still sends you to Froyer."
+                    ProMode.Problem.UNSAFE ->
+                        "On this TV, switching the old home screen off can make it restart over and over, so Froyer left it alone. " +
+                            "The Home button service still sends you to Froyer."
                 }
             }
             proBusy = false

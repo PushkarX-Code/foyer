@@ -25,6 +25,8 @@ object ProMode {
         NOT_ALLOWED,
         /** Connected, but the TV refused the change. */
         REFUSED,
+        /** Switching the TV's home off could leave it restarting or on a black screen. */
+        UNSAFE,
     }
 
     sealed interface Outcome {
@@ -35,19 +37,30 @@ object ProMode {
 
     suspend fun makeDefault(context: Context, prefs: Prefs): Outcome = withAdb(context) { adb ->
         val me = "${context.packageName}/${MainActivity::class.java.name}"
+        // Ask nicely first: the home role (Android 10+) and the preferred home activity.
+        adb.shell("cmd role add-role-holder --user 0 android.app.role.HOME ${context.packageName}")
         adb.shell("cmd package set-home-activity $me")
         if (HomeSetup.isDefault(context)) return@withAdb Outcome.Done(emptyList())
 
-        val targets = HomeSetup.replaceable(HomeSetup.otherHomes(context)).map { it.pkg }.distinct()
+        val homes = HomeSetup.otherHomes(context)
+        if (HomeSetup.blockers(homes).isNotEmpty()) {
+            return@withAdb Outcome.Failed(Problem.UNSAFE, HomeSetup.blockers(homes).joinToString { it.pkg })
+        }
+
         // Some builds exit 0 even when pm refuses, so confirm from its output.
-        val off = targets.filter { pkg ->
+        val off = HomeSetup.replaceable(homes).map { it.pkg }.distinct().filter { pkg ->
             val r = adb.shell("pm disable-user --user 0 $pkg")
             r.exitCode == 0 && "disabled" in r.allOutput.lowercase() && "error" !in r.allOutput.lowercase()
         }
-        prefs.proDisabled = prefs.proDisabled + off
         adb.shell("cmd package set-home-activity $me")
-        if (HomeSetup.isDefault(context)) Outcome.Done(off)
-        else Outcome.Failed(Problem.REFUSED, "The TV kept its own home screen.")
+        if (HomeSetup.isDefault(context)) {
+            prefs.proDisabled = prefs.proDisabled + off
+            return@withAdb Outcome.Done(off)
+        }
+        // The TV still won't hand Home to Froyer (some Xiaomi firmware pins its own home):
+        // leaving its home switched off would mean a black screen, so put everything back now.
+        off.forEach { adb.shell("pm enable $it") }
+        Outcome.Failed(Problem.REFUSED, "The TV kept its own home screen.")
     }
 
     /** Switches back on exactly what Pro mode switched off. */

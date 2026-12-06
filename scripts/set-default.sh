@@ -11,6 +11,14 @@ HOMES=$($A shell cmd package query-activities --components -a android.intent.act
 # Keep the TV's emergency home (Settings) and the setup wizard untouched.
 CANDIDATES=$(echo "$HOMES" | grep -viE 'settings|setup|fallback' || true)
 
+# Google TV on Android 14: with its home off, Home lands on the setup wizard's recovery screen
+# and the TV restarts every minute. Never switch anything off while that screen is a home.
+if echo "$HOMES" | grep -q 'setupwraith'; then
+  echo "This TV's setup wizard would take over Home and make the TV restart in a loop."
+  echo "Nothing was changed. Use Froyer's Home button service instead (Froyer Settings > Home screen)."
+  exit 1
+fi
+
 if [ -z "$CANDIDATES" ]; then
   echo "No other home screen found. Press Home on the remote; Froyer should open."
   exit 0

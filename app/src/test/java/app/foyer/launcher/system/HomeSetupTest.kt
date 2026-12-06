@@ -39,4 +39,18 @@ class HomeSetupTest {
     fun ignoresOtherApps() {
         assertFalse(HomeSetup.isHomeWindow(listOf(googleTv), "com.netflix.ninja", googleTv.cls))
     }
+
+    @Test
+    fun setupWizardRecoveryBlocksSwitchingOffOnGoogleTv14() {
+        // Xiaomi A 32 (MiTV-AXFU0), Google TV, Android 14: launcherx, setupwraith RecoveryActivity, fallback.
+        val recovery = HomeActivity("com.google.android.tungsten.setupwraith", "com.google.android.tungsten.setupwraith.RecoveryActivity", null)
+        val homes = listOf(googleTv, recovery, fallback)
+        assertEquals(listOf(recovery), HomeSetup.blockers(homes))
+    }
+
+    @Test
+    fun noBlockersWhenOnlyTheEmergencyFallbackRemains() {
+        assertTrue(HomeSetup.blockers(listOf(googleTv, fallback)).isEmpty())
+        assertTrue(HomeSetup.blockers(listOf(patchwall, HomeActivity("com.xiaomi.mitv.settings", "com.xiaomi.mitv.settings.entry.FallbackHome", null))).isEmpty())
+    }
 }
