@@ -26,6 +26,14 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.foyer.launcher.data.Builtins
+import app.foyer.launcher.R
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import androidx.tv.material3.Text
 import app.foyer.launcher.data.TvApp
 
 /**
@@ -35,16 +43,20 @@ import app.foyer.launcher.data.TvApp
  */
 @Composable
 fun BuiltinBanner(app: TvApp) {
-    val (top, bottom) = tileColours(app.pkg)
-    val light = app.pkg == Builtins.BROWSER
-    Box(
-        Modifier.fillMaxSize()
-            .background(Brush.verticalGradient(listOf(top, bottom)))
-            .background(Brush.radialGradient(listOf(Color.White.copy(alpha = if (light) 0f else 0.2f), Color.Transparent), center = Offset(0f, 0f), radius = 420f))
-            .background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = if (light) 0.04f else 0.18f))),
-        contentAlignment = Alignment.Center,
-    ) {
-        Symbol(app.pkg, 46.dp, light)
+    val art = when (app.pkg) {
+        Builtins.FILES -> R.drawable.tool_files
+        Builtins.BROWSER -> R.drawable.tool_browser
+        Builtins.INFO -> R.drawable.tool_tvinfo
+        else -> R.drawable.tool_apps
+    }
+    Box(Modifier.fillMaxSize()) {
+        // Lifted a little so the object clears the name at the bottom.
+        Image(painterResource(art), app.label, Modifier.fillMaxSize().graphicsLayer {
+            scaleX = 1.16f; scaleY = 1.16f; translationY = -size.height * 0.07f
+        }, contentScale = ContentScale.Crop)
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.6f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.45f))))
+        Text(app.label, Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 8.dp),
+            fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
     }
 }
 

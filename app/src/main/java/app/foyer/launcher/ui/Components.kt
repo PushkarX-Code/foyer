@@ -262,7 +262,7 @@ fun AppTile(
             }
         }
     }
-    if (focused && !moving && (app.isBanner || Builtins.isBuiltin(app.pkg))) {
+    if (focused && !moving && app.isBanner) {
         Text(app.label, Modifier.align(Alignment.BottomCenter).offset(y = 24.dp), fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
             color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
