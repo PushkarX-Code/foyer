@@ -30,7 +30,7 @@ comparison) or **Not possible** (no app on Android TV is allowed to do it).
 | Feature | Seen on | Froyer |
 |---|---|---|
 | Search across films, shows, apps and channels | All | Planned (Froyer's own search) |
-| Voice search | All | Planned (through the TV's voice input) |
+| Voice search from the remote's mic button | All | Planned: mic opens Froyer search already listening, using the TV's Google speech recognition; a mic icon in search where the remote sends the button straight to the assistant |
 | AI assistant (Gemini, Siri, Alexa+) | All | Not possible to replace; the TV's own assistant keeps working |
 
 ### Live TV
@@ -61,6 +61,7 @@ comparison) or **Not possible** (no app on Android TV is allowed to do it).
 | Feature | Seen on | Froyer |
 |---|---|---|
 | Quick panel: picture, sound, inputs, Wi-Fi, timer | Google, Apple (Control Center) | Planned |
+| Cast (Chromecast built-in) | Google | Works as before (part of the TV, not the home screen). New: Cast tile with the TV's cast name and a shortcut to cast settings; casting status in TV info |
 | **Sleep timer** | Google, Fire | New |
 | **Data saver** (lighter artwork, no prefetch) | Fire (data monitoring) | New |
 | Full settings links (display, sound, network, remotes, system) | All | Done |
@@ -93,9 +94,10 @@ Netflix or Prime. The TV's own versions of these keep working alongside Froyer.
 
 ## Build order
 
-1. **Safety and reach** (about 3 days): crash safety net, Froyer's own search,
+1. **Safety and reach** (about 3 days): crash safety net, Froyer's own search with
+   remote voice,
    remote safety list, compatibility report, device details.
-2. **Daily use** (about 4 days): quick panel with sleep timer, inputs on Home and
+2. **Daily use** (about 4 days): quick panel with sleep timer and Cast tile, inputs on Home and
    start-up choice, arrange apps and custom rows, recent apps row, Top Shelf,
    games row.
 3. **Screensaver** (about 2 days): nature, space, films, your photos, clock only,
