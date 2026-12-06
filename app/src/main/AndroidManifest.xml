@@ -16,6 +16,10 @@
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <!-- Uninstall from an app's menu; the TV always asks the user to confirm. -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <!-- App manager and clean-up list every installed app, including the TV maker's. -->
+    <uses-permission
+        android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:ignore="QueryAllPackagesPermission" />
     <!-- Recently used row: only read if the user allows it in the TV's settings. -->
     <!-- Your photos screensaver: pictures on the TV and USB drives, only after the user allows it. -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />

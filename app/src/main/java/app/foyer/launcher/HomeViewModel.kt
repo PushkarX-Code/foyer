@@ -12,6 +12,10 @@ import app.foyer.launcher.screensaver.AmbientActivity
 import app.foyer.launcher.screensaver.AmbientStyle
 import app.foyer.launcher.data.Arrange
 import app.foyer.launcher.data.Builtins
+import app.foyer.launcher.data.Debloat
+import app.foyer.launcher.data.GroupState
+import app.foyer.launcher.data.InstalledApp
+import app.foyer.launcher.data.InstalledApps
 import app.foyer.launcher.data.Entry
 import app.foyer.launcher.data.Files
 import app.foyer.launcher.data.Kind
@@ -650,11 +654,68 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         when (pkg) {
             Builtins.FILES -> openFiles(null)
             Builtins.INFO -> screen = Screen.TVINFO
-            Builtins.MANAGER -> screen = Screen.APPMANAGER
+            Builtins.MANAGER -> { screen = Screen.APPMANAGER; refreshManager() }
             else -> return false
         }
         return true
     }
+
+    /* ---------- App manager, clean-up and data saver ---------- */
+
+    var installed by mutableStateOf<List<InstalledApp>?>(null)
+        private set
+    var cleanGroups by mutableStateOf<List<GroupState>>(emptyList())
+        private set
+    var cleanMessage by mutableStateOf<String?>(null)
+        private set
+    var dataSaver by mutableStateOf(foyer.prefs.dataSaver)
+        private set
+
+    fun changeDataSaver(on: Boolean) { foyer.setDataSaver(on); dataSaver = on }
+
+    fun refreshManager() {
+        viewModelScope.launch {
+            installed = withContext(Dispatchers.IO) { InstalledApps.load(foyer, usageMap) }
+            refreshClean()
+        }
+    }
+
+    private fun refreshClean() {
+        val homes = HomeSetup.otherHomes(foyer).map { it.pkg }.toSet()
+        cleanGroups = Debloat.state(foyer, homes)
+    }
+
+    /** Switches a group of the TV maker's apps off or back on, through debugging. */
+    fun setGroup(g: GroupState, off: Boolean) = cleanRun(g.present, on = !off)
+
+    /** Switches back on everything the clean-up switched off. */
+    fun restoreClean() = cleanRun(foyer.prefs.cleaned.toList(), on = true)
+
+    private fun cleanRun(pkgs: List<String>, on: Boolean) {
+        if (proBusy || pkgs.isEmpty()) return
+        proBusy = true
+        cleanMessage = "Look at the TV: if it asks to allow debugging, choose Always allow, then OK."
+        viewModelScope.launch {
+            cleanMessage = when (val r = ProMode.setEnabled(foyer, pkgs, on)) {
+                is ProMode.Outcome.Done -> {
+                    foyer.prefs.cleaned = if (on) foyer.prefs.cleaned - r.switchedOff.toSet() else foyer.prefs.cleaned + r.switchedOff
+                    if (r.switchedOff.isEmpty()) "The TV didn't change anything." else null
+                }
+                is ProMode.Outcome.Failed -> when (r.problem) {
+                    ProMode.Problem.DEBUGGING_OFF -> "Clean-up needs USB debugging. Turn it on in Developer options, then try again."
+                    ProMode.Problem.NOT_ALLOWED -> "The TV didn't allow it. Try again and choose Always allow."
+                    else -> "The TV refused the change."
+                }
+            }
+            proBusy = false
+            refreshClean()
+        }
+    }
+
+    fun cleanedCount() = foyer.prefs.cleaned.size
+
+    fun uninstall(pkg: String) { Apps.uninstall(foyer, pkg) }
+    fun appInfo(pkg: String) { Apps.openInfo(foyer, pkg) }
 
     /* ---------- TV info and speed test ---------- */
 
@@ -872,7 +933,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     /** Focus landed on an app: if it's a streaming service, show its top title in the preview. */
     fun previewApp(pkg: String) {
         shelfJob?.cancel()
-        if (!topShelf || !showTitlesOnHome || !foyer.tmdb.enabled) return
+        if (!topShelf || !showTitlesOnHome || !foyer.tmdb.enabled || foyer.prefs.dataSaver) return
         val service = Services.all.firstOrNull { pkg in it.packages } ?: return
         heroJob?.cancel()
         shelfJob = viewModelScope.launch {

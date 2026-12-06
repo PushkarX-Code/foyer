@@ -33,4 +33,23 @@ class FilesTest {
         assertEquals("Too slow for smooth streaming", st.verdict(1.2))
         assertEquals("Good", app.foyer.launcher.system.TvInfo.signalWords(-60))
     }
+
+    @Test
+    fun cleanUpNeverTouchesWhatTheTvNeeds() {
+        val d = app.foyer.launcher.data.Debloat
+        assertEquals(true, d.safe("com.miui.tv.analytics", emptySet()))
+        assertEquals(false, d.safe("com.mitv.overseaservice", emptySet()))
+        assertEquals(false, d.safe("com.google.android.apps.mediashell", emptySet()))
+        assertEquals(false, d.safe("com.mitv.toolhouse", setOf("com.mitv.toolhouse")))
+        // Nothing on the list is on the keep list.
+        d.groups.flatMap { it.packages }.forEach { assertEquals(it, true, d.safe(it, emptySet())) }
+    }
+
+    @Test
+    fun lastUsedInWords() {
+        val now = 10 * 86_400_000L
+        assertEquals("Used today", app.foyer.launcher.ui.lastUsedWords(now - 3_600_000, now))
+        assertEquals("Used yesterday", app.foyer.launcher.ui.lastUsedWords(now - 86_400_000, now))
+        assertEquals("Not used this week", app.foyer.launcher.ui.lastUsedWords(0, now))
+    }
 }

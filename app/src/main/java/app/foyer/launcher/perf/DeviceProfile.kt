@@ -21,19 +21,21 @@ data class DeviceProfile(
     val panelHeight: Int,
     val detected: Tier,
     val tier: Tier,
+    /** Data saver: smaller artwork whatever the tier. */
+    val dataSaver: Boolean = false,
 ) {
     val isForced: Boolean get() = tier != detected
 
     /** TMDB backdrop size for the full-screen hero. */
     val heroImageSize: String
-        get() = if (panelWidth > 1920 && tier == Tier.PREMIUM) "original" else "w1280"
+        get() = if (dataSaver) "w780" else if (panelWidth > 1920 && tier == Tier.PREMIUM) "original" else "w1280"
 
     /** TMDB backdrop size for row cards (about 200dp wide on screen). */
     val cardImageSize: String
-        get() = if (tier == Tier.LITE || panelWidth <= 1366) "w300" else "w780"
+        get() = if (dataSaver || tier == Tier.LITE || panelWidth <= 1366) "w300" else "w780"
 
     val logoImageSize: String
-        get() = if (tier == Tier.LITE) "w300" else "w500"
+        get() = if (dataSaver || tier == Tier.LITE) "w300" else "w500"
 
     /** Wait this long after focus settles before swapping the hero image, so fast
      *  scrolling does not decode every backdrop it passes. */

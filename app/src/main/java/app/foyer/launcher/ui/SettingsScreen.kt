@@ -132,6 +132,7 @@ data class SettingsModel(
     val dreamMessage: String? = null,
     /** A picture from the chosen style for the preview card. */
     val ambientPreview: Any? = null,
+    val dataSaver: Boolean = false,
 )
 
 /** What Settings can do. Defaults do nothing, so tests only override what they need. */
@@ -172,6 +173,7 @@ interface SettingsActions {
     fun setWeatherCity(city: String) {}
     fun startScreensaver() {}
     fun useAsTvScreensaver() {}
+    fun setDataSaver(on: Boolean) {}
 }
 
 /** Countries offered for streaming availability; the TV's own setting is "Auto". */
@@ -244,6 +246,7 @@ fun SettingsScreen(vm: HomeViewModel, profile: DeviceProfile) {
         ambientSeconds = vm.ambientSeconds,
         weatherCity = vm.weatherCity,
         dreamMessage = vm.dreamMessage,
+        dataSaver = vm.dataSaver,
         ambientPreview = androidx.compose.runtime.produceState<Any?>(null, vm.ambientStyle) {
             value = runCatching { Ambient.preview(app, vm.ambientStyle) }.getOrNull()
         }.value,
@@ -263,6 +266,7 @@ fun SettingsScreen(vm: HomeViewModel, profile: DeviceProfile) {
             override fun setWeatherCity(city: String) = vm.changeWeatherCity(city)
             override fun startScreensaver() = vm.startScreensaver()
             override fun useAsTvScreensaver() = vm.useAsTvScreensaver()
+            override fun setDataSaver(on: Boolean) = vm.changeDataSaver(on)
             override fun setTier(tier: Tier?) = app.setTier(tier)
             override fun openRedirectSettings() { vm.openRedirectSettings() }
             override fun setRedirectEnabled(on: Boolean) = vm.changeRedirectEnabled(on)
@@ -625,6 +629,7 @@ private fun PerformanceSection(m: SettingsModel, a: SettingsActions) {
         OptionRow("Standard", m.tierOverride == Tier.STANDARD, { a.setTier(Tier.STANDARD) }, subtitle = "Full artwork with fades")
         OptionRow("Premium", m.tierOverride == Tier.PREMIUM, { a.setTier(Tier.PREMIUM) }, subtitle = "Sharpest artwork")
     }
+    Group { ToggleRow("Data saver", m.dataSaver, a::setDataSaver, subtitle = "Smaller artwork, no Top Shelf previews") }
 }
 
 @Composable

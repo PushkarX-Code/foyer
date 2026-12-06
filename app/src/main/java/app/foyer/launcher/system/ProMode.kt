@@ -103,6 +103,20 @@ object ProMode {
         else Outcome.Failed(Problem.REFUSED, r.allOutput)
     }
 
+    /**
+     * Switches the TV maker's apps off (disable-user, never uninstall) or back on. Returns the
+     * packages that changed; [Debloat.safe] is checked again right before each one.
+     */
+    suspend fun setEnabled(context: Context, pkgs: List<String>, on: Boolean): Outcome = withAdb(context) { adb ->
+        val homes = HomeSetup.otherHomes(context).map { it.pkg }.toSet()
+        val changed = pkgs.filter { pkg ->
+            if (!on && !app.foyer.launcher.data.Debloat.safe(pkg, homes)) return@filter false
+            val r = adb.shell(if (on) "pm enable $pkg" else "pm disable-user --user 0 $pkg")
+            r.exitCode == 0 && "error" !in r.allOutput.lowercase() && "exception" !in r.allOutput.lowercase()
+        }
+        Outcome.Done(changed)
+    }
+
     /** Sends the remote's sleep key. Only used once the TV already trusts Froyer's key. */
     suspend fun sleep(context: Context): Outcome = withAdb(context) { adb ->
         adb.shell("input keyevent KEYCODE_SLEEP")

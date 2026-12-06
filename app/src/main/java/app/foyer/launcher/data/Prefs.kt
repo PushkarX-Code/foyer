@@ -114,6 +114,16 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("adb_trusted", false)
         set(value) = sp.edit { putBoolean("adb_trusted", value) }
 
+    /** Packages the clean-up switched off, so they can all be switched back on. */
+    var cleaned: Set<String>
+        get() = sp.getStringSet("cleaned", emptySet()).orEmpty()
+        set(value) = sp.edit { putStringSet("cleaned", value) }
+
+    /** Smaller artwork and no preloading, for metered or slow connections. */
+    var dataSaver: Boolean
+        get() = sp.getBoolean("data_saver", false)
+        set(value) = sp.edit { putBoolean("data_saver", value) }
+
     var ambientStyle: String
         get() = sp.getString("ambient_style", "NATURE") ?: "NATURE"
         set(value) = sp.edit { putString("ambient_style", value) }

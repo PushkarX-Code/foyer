@@ -16,6 +16,7 @@ import app.foyer.launcher.ui.FilesContent
 import app.foyer.launcher.ui.FilesActions
 import app.foyer.launcher.ui.UsbPopup
 import app.foyer.launcher.ui.TvInfoScreen
+import app.foyer.launcher.ui.AppManagerScreen
 import app.foyer.launcher.data.Volume
 import app.foyer.launcher.data.Entry
 import app.foyer.launcher.ui.QuickSettings
@@ -125,7 +126,7 @@ class MainActivity : ComponentActivity() {
                         override fun delete(e: Entry) = vm.deleteEntry(e)
                     }, loader)
                     Screen.TVINFO -> TvInfoScreen(vm)
-                    Screen.APPMANAGER -> HomeScreen(vm, profile, loader)
+                    Screen.APPMANAGER -> AppManagerScreen(vm)
                 }
                 vm.usbMounted?.let { v -> UsbPopup(v, { vm.openFiles(v.root) }, vm::dismissUsb) }
                 vm.menuApp?.let { app ->

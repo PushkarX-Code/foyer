@@ -93,6 +93,7 @@ object Files {
 
     fun size(bytes: Long): String = when {
         bytes >= 1L shl 30 -> "%.1f GB".format(bytes / (1L shl 30).toDouble())
+        bytes >= 10L shl 20 -> "${bytes shr 20} MB"
         bytes >= 1L shl 20 -> "%.1f MB".format(bytes / (1L shl 20).toDouble())
         bytes >= 1L shl 10 -> "${bytes shr 10} KB"
         else -> "$bytes B"

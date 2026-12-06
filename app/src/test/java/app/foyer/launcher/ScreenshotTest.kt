@@ -429,4 +429,15 @@ class ScreenshotTest {
     @Test fun tvInfoOverview() = paparazzi.snapshot { Frame { app.foyer.launcher.ui.TvInfoContent(info, {}, {}) } }
     @Test fun tvInfoSpeed() = paparazzi.snapshot { Frame { app.foyer.launcher.ui.TvInfoContent(info, {}, {}, app.foyer.launcher.ui.InfoSection.SPEED) } }
     @Test fun tvInfoStorage() = paparazzi.snapshot { Frame { app.foyer.launcher.ui.TvInfoContent(info, {}, {}, app.foyer.launcher.ui.InfoSection.STORAGE) } }
+
+    private val manager = app.foyer.launcher.ui.ManagerState(
+        apps = listOf("Netflix" to 412L, "Prime Video" to 388L, "YouTube" to 260L, "Spotify" to 180L, "VLC" to 96L, "Plex" to 74L).mapIndexed { i, (n, mb) ->
+            app.foyer.launcher.data.InstalledApp("p$i", n, art("banner_netflix.png").asImageBitmap(), mb shl 20, System.currentTimeMillis() - i * 2 * 86_400_000L)
+        },
+        groups = app.foyer.launcher.data.Debloat.groups.mapIndexed { i, g -> app.foyer.launcher.data.GroupState(g, g.packages, off = i == 0) },
+        cleanedCount = 4, busy = false, message = null, usageAccess = true,
+    )
+
+    @Test fun managerApps() = paparazzi.snapshot { Frame { app.foyer.launcher.ui.AppManagerContent(manager, object : app.foyer.launcher.ui.ManagerActions {}) } }
+    @Test fun managerClean() = paparazzi.snapshot { Frame { app.foyer.launcher.ui.AppManagerContent(manager, object : app.foyer.launcher.ui.ManagerActions {}, app.foyer.launcher.ui.ManagerSection.CLEAN) } }
 }

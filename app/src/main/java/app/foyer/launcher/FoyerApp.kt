@@ -61,7 +61,7 @@ class FoyerApp : Application() {
             }
             .build()
         tmdb = Tmdb(BuildConfig.TMDB_TOKEN, http, cacheDir.resolve("tmdb.json"))
-        applyProfile(DeviceProfile.detect(this, prefs.tierOverride))
+        applyProfile(DeviceProfile.detect(this, prefs.tierOverride).copy(dataSaver = prefs.dataSaver))
         SleepTimer.init(this, prefs)
         watchScreenOn()
     }
@@ -92,7 +92,12 @@ class FoyerApp : Application() {
     /** Switch tier at runtime: rebuilds the image pipeline with the new limits. */
     fun setTier(override: Tier?) {
         prefs.tierOverride = override
-        applyProfile(DeviceProfile.detect(this, override))
+        applyProfile(DeviceProfile.detect(this, override).copy(dataSaver = prefs.dataSaver))
+    }
+
+    fun setDataSaver(on: Boolean) {
+        prefs.dataSaver = on
+        profile?.let { applyProfile(it.copy(dataSaver = on)) }
     }
 
     private fun applyProfile(p: DeviceProfile) {
