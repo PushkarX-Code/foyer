@@ -151,7 +151,7 @@ fun QuickPanel(model: QuickModel, actions: QuickActions) {
                     Tile(Icons.Wifi, if (model.network == Net.ETHERNET) "Network" else "Wi-Fi", net, actions::network),
                     Tile(Icons.Moon, "Sleep timer", sleepValue, actions::sleep, active = model.sleepEndsAt != 0L),
                     Tile(Icons.Cast, "Cast", model.castName, actions::cast),
-                    Tile(Icons.Landscape, "Screensaver", "Style and timing", actions::screensaver),
+                    Tile(Icons.Landscape, "Screensaver", "Start now", actions::screensaver),
                     Tile(Icons.Remote, "Bluetooth", "Remotes and devices", actions::bluetooth),
                     Tile(Icons.Power, "Screen off", "Standby now", actions::screenOff),
                 ),
@@ -263,7 +263,7 @@ fun QuickSettings(vm: app.foyer.launcher.HomeViewModel) {
             else { vm.closeQuick(); vm.openSettings(SettingsSection.HOME) }
         }
         override fun cast() = openFirst(sys.cast)
-        override fun screensaver() = openFirst(sys.display.filter { it.title == "Screensaver" })
+        override fun screensaver() { vm.closeQuick(); vm.startScreensaver() }
         override fun input(input: TvInput) { vm.closeQuick(); vm.openInput(input) }
         override fun froyerSettings() { vm.closeQuick(); vm.openSettings(SettingsSection.HOME) }
         override fun bluetooth() = openFirst(sys.remotes)

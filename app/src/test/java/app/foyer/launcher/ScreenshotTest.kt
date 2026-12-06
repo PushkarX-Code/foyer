@@ -345,4 +345,27 @@ class ScreenshotTest {
             }
         }
     }
+
+    /* ---------- Step 3: screensaver ---------- */
+
+    private fun ambient(state: app.foyer.launcher.screensaver.AmbientState) = paparazzi.snapshot {
+        Frame { app.foyer.launcher.screensaver.AmbientContent(state, ImageLoader.Builder(paparazzi.context).build()) }
+    }
+
+    @Test fun screensaverNature() = ambient(
+        app.foyer.launcher.screensaver.AmbientState(
+            app.foyer.launcher.screensaver.AmbientStyle.NATURE,
+            listOf(app.foyer.launcher.screensaver.Slide("https://x/hero_dune.jpg", "Erg Chebbi dunes at sunrise", "Photo: Jane Doe, CC BY-SA 4.0")),
+            app.foyer.launcher.screensaver.Weather(24, "Partly cloudy", "Delhi"), showClock = true, seconds = 30, tier = Tier.STANDARD,
+        ),
+    )
+
+    @Test fun screensaverClock() = ambient(
+        app.foyer.launcher.screensaver.AmbientState(
+            app.foyer.launcher.screensaver.AmbientStyle.CLOCK, emptyList(),
+            app.foyer.launcher.screensaver.Weather(24, "Clear", "Delhi"), showClock = true, seconds = 30, tier = Tier.LITE,
+        ),
+    )
+
+    @Test fun settingsScreensaver() = settings(SettingsSection.SCREENSAVER)
 }

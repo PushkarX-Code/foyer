@@ -19,6 +19,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -115,6 +118,41 @@ private fun Toggle(on: Boolean) {
         contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
     ) {
         Box(Modifier.size(14.dp).background(Color.White, CircleShape))
+    }
+}
+
+/** A row that turns into a text field when pressed, such as a city name. */
+@Composable
+fun TextFieldRow(title: String, value: String, placeholder: String, onDone: (String) -> Unit) {
+    var editing by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    if (!editing) {
+        SettingRow(title, { editing = true }, value = value.ifBlank { "Not set" }, chevron = true)
+        return
+    }
+    var text by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(value) }
+    val field = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    androidx.compose.runtime.LaunchedEffect(Unit) { field.requestFocusWhenReady(); keyboard?.show() }
+    fun done() { keyboard?.hide(); editing = false; onDone(text) }
+    Row(
+        Modifier.fillMaxWidth().height(44.dp).background(Color.White, RowShape).padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Color(0xFF111111))
+        Spacer(Modifier.width(16.dp))
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+            if (text.isEmpty()) Text(placeholder, fontSize = 13.sp, color = Color(0x80111111))
+            androidx.compose.foundation.text.BasicTextField(
+                value = text,
+                onValueChange = { text = it.take(40) },
+                singleLine = true,
+                textStyle = androidx.compose.ui.text.TextStyle(fontFamily = Inter, fontSize = 13.sp, color = Color(0xFF111111), textAlign = androidx.compose.ui.text.style.TextAlign.End),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(Color(0xFF111111)),
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { done() }),
+                modifier = Modifier.fillMaxWidth().focusRequester(field),
+            )
+        }
     }
 }
 

@@ -51,11 +51,11 @@ comparison) or **Not possible** (no app on Android TV is allowed to do it).
 ### Screensaver and ambient
 | Feature | Seen on | Froyer |
 |---|---|---|
-| Photo screensaver: nature, places, space | Apple (Aerials), Google (Ambient) | Planned (Wikimedia Commons, NASA) |
-| Films and series screensaver | Google | Planned |
-| Your own photos (USB or TV storage) | Google (Photos), Fire | Planned |
-| Clock and weather widgets on the screensaver | Fire (Ambient), Google | New (weather from Open-Meteo, no account) |
-| Clock-only dark mode | Apple, Google | Planned |
+| Photo screensaver: nature, places, space | Apple (Aerials), Google (Ambient) | Done (Wikimedia Commons featured pictures, credited on screen) |
+| Films and series screensaver | Google | Done |
+| Your own photos (USB or TV storage) | Google (Photos), Fire | Done |
+| Clock and weather widgets on the screensaver | Fire (Ambient), Google | Done (weather from Open-Meteo, no account) |
+| Clock-only dark mode | Apple, Google | Done (moves every minute against burn-in) |
 
 ### Quick controls and system
 | Feature | Seen on | Froyer |
@@ -102,7 +102,7 @@ Netflix or Prime. The TV's own versions of these keep working alongside Froyer.
 2. **Daily use** (done): quick panel with sleep timer and Cast tile, inputs on Home and
    start-up choice, arrange apps and custom rows, recent apps row, Top Shelf,
    games row.
-3. **Screensaver** (about 2 days): nature, space, films, your photos, clock only,
+3. **Screensaver** (done): nature, space, films, your photos, clock only,
    clock and weather widgets.
 4. **Tools** (about 11 days): USB pop-up and Files, TV info and speed test, app
    manager and debloat centre, data saver, TV-wide ad and tracker blocker,

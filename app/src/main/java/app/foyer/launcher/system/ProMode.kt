@@ -87,6 +87,15 @@ object ProMode {
         else Outcome.Failed(Problem.REFUSED, r.allOutput)
     }
 
+    /** Makes Froyer's screensaver the TV's own, on TVs whose settings don't list other screensavers. */
+    suspend fun setScreensaver(context: Context): Outcome = withAdb(context) { adb ->
+        val me = "${context.packageName}/app.foyer.launcher.screensaver.FroyerDream"
+        adb.shell("settings put secure screensaver_components $me")
+        adb.shell("settings put secure screensaver_enabled 1")
+        val now = adb.shell("settings get secure screensaver_components").allOutput
+        if (me in now) Outcome.Done(emptyList()) else Outcome.Failed(Problem.REFUSED, now)
+    }
+
     /** Sends the remote's sleep key. Only used once the TV already trusts Froyer's key. */
     suspend fun sleep(context: Context): Outcome = withAdb(context) { adb ->
         adb.shell("input keyevent KEYCODE_SLEEP")

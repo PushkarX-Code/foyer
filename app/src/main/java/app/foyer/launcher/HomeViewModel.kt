@@ -8,6 +8,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.foyer.launcher.data.AppRow
 import app.foyer.launcher.data.Apps
+import app.foyer.launcher.screensaver.AmbientActivity
+import app.foyer.launcher.screensaver.AmbientStyle
 import app.foyer.launcher.data.Arrange
 import app.foyer.launcher.data.Row
 import app.foyer.launcher.data.Services
@@ -631,6 +633,60 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun openInput(input: TvInput) { SystemSettings.openInput(foyer, input) }
+
+    /* ---------- Screensaver ---------- */
+
+    var ambientStyle by mutableStateOf(AmbientStyle.parse(foyer.prefs.ambientStyle))
+        private set
+    var ambientClock by mutableStateOf(foyer.prefs.ambientClock)
+        private set
+    var ambientWeather by mutableStateOf(foyer.prefs.ambientWeather)
+        private set
+    var ambientSeconds by mutableStateOf(foyer.prefs.ambientSeconds)
+        private set
+    var weatherCity by mutableStateOf(foyer.prefs.weatherCity)
+        private set
+    var dreamMessage by mutableStateOf<String?>(null)
+        private set
+    private var dreamSettingsShown = false
+
+    fun changeAmbientStyle(s: AmbientStyle) { foyer.prefs.ambientStyle = s.name; ambientStyle = s }
+    fun changeAmbientClock(on: Boolean) { foyer.prefs.ambientClock = on; ambientClock = on }
+    fun changeAmbientWeather(on: Boolean) { foyer.prefs.ambientWeather = on; ambientWeather = on }
+    fun changeAmbientSeconds(s: Int) { foyer.prefs.ambientSeconds = s; ambientSeconds = s }
+    fun changeWeatherCity(city: String) { foyer.prefs.weatherCity = city.trim(); weatherCity = city.trim() }
+
+    fun startScreensaver() {
+        Apps.start(foyer, android.content.Intent(foyer, AmbientActivity::class.java)
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    /** Makes this the TV's screensaver: through debugging where the TV's settings hide it, else the TV's own settings. */
+    fun useAsTvScreensaver() {
+        if (proBusy) return
+        val settings = android.content.Intent(android.provider.Settings.ACTION_DREAM_SETTINGS)
+        // First press: the TV's own screensaver settings. Pressed again (it wasn't listed there), or
+        // once the TV already trusts debugging: set it directly.
+        if (!foyer.prefs.adbTrusted && !dreamSettingsShown && settings.resolveActivity(foyer.packageManager) != null) {
+            dreamSettingsShown = true
+            HomeSetup.startFirst(foyer, settings)
+            dreamMessage = "Choose Froyer under Screensaver. If it isn't listed, turn on USB debugging in Developer options and press this again."
+            return
+        }
+        proBusy = true
+        dreamMessage = "Look at the TV: if it asks to allow debugging, choose Always allow, then OK."
+        viewModelScope.launch {
+            dreamMessage = when (val r = ProMode.setScreensaver(foyer)) {
+                is ProMode.Outcome.Done -> "Done. This is now the TV's screensaver. The TV's settings decide when it starts."
+                is ProMode.Outcome.Failed -> when (r.problem) {
+                    ProMode.Problem.DEBUGGING_OFF -> "Debugging is off. Turn on USB debugging in Developer options, then try again."
+                    ProMode.Problem.NOT_ALLOWED -> "The TV didn't allow it. Try again and choose Always allow."
+                    else -> "This TV kept its own screensaver."
+                }
+            }
+            proBusy = false
+        }
+    }
 
     /* ---------- Quick settings and sleep timer ---------- */
 

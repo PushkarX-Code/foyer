@@ -113,4 +113,35 @@ class Prefs(context: Context) {
     var adbTrusted: Boolean
         get() = sp.getBoolean("adb_trusted", false)
         set(value) = sp.edit { putBoolean("adb_trusted", value) }
+
+    var ambientStyle: String
+        get() = sp.getString("ambient_style", "NATURE") ?: "NATURE"
+        set(value) = sp.edit { putString("ambient_style", value) }
+
+    var ambientClock: Boolean
+        get() = sp.getBoolean("ambient_clock", true)
+        set(value) = sp.edit { putBoolean("ambient_clock", value) }
+
+    var ambientWeather: Boolean
+        get() = sp.getBoolean("ambient_weather", true)
+        set(value) = sp.edit { putBoolean("ambient_weather", value) }
+
+    /** Seconds each picture stays on screen. */
+    var ambientSeconds: Int
+        get() = sp.getInt("ambient_seconds", 30)
+        set(value) = sp.edit { putInt("ambient_seconds", value) }
+
+    /** City for the weather, as the user typed it. */
+    var weatherCity: String
+        get() = sp.getString("weather_city", "") ?: ""
+        set(value) = sp.edit { putString("weather_city", value) }
+
+    /** "lat,lon,name" found for [weatherPlaceFor]. */
+    var weatherPlace: String
+        get() = sp.getString("weather_place", "") ?: ""
+        set(value) = sp.edit { putString("weather_place", value) }
+
+    var weatherPlaceFor: String
+        get() = sp.getString("weather_place_for", "") ?: ""
+        set(value) = sp.edit { putString("weather_place_for", value) }
 }

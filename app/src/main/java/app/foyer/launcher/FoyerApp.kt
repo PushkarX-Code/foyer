@@ -53,6 +53,12 @@ class FoyerApp : Application() {
         http = OkHttpClient.Builder()
             .connectTimeout(10, TimeUnit.SECONDS)
             .readTimeout(15, TimeUnit.SECONDS)
+            // Wikimedia and others ask apps to identify themselves; nothing about the user is sent.
+            .addInterceptor { chain ->
+                chain.proceed(chain.request().newBuilder()
+                    .header("User-Agent", "Froyer/${BuildConfig.VERSION_NAME} (Android TV home screen; https://github.com/PushkarX-Code/foyer)")
+                    .build())
+            }
             .build()
         tmdb = Tmdb(BuildConfig.TMDB_TOKEN, http, cacheDir.resolve("tmdb.json"))
         applyProfile(DeviceProfile.detect(this, prefs.tierOverride))

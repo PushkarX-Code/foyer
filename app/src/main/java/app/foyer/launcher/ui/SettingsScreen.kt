@@ -60,10 +60,13 @@ import app.foyer.launcher.system.SystemSettings
 import app.foyer.launcher.system.TvInput
 import app.foyer.launcher.system.StartTarget
 import app.foyer.launcher.data.AppRow
+import app.foyer.launcher.screensaver.Ambient
+import app.foyer.launcher.screensaver.AmbientStyle
 
 enum class SettingsSection(val label: String) {
     HOME("Home screen"),
     STARTUP("Start-up"),
+    SCREENSAVER("Screensaver"),
     APPS("Apps"),
     CONTENT("Movies and shows"),
     INPUTS("Inputs"),
@@ -119,6 +122,12 @@ data class SettingsModel(
     val rows: List<AppRow> = emptyList(),
     val customOrder: Boolean = false,
     val compact: Boolean = false,
+    val ambientStyle: AmbientStyle = AmbientStyle.NATURE,
+    val ambientClock: Boolean = true,
+    val ambientWeather: Boolean = true,
+    val ambientSeconds: Int = 30,
+    val weatherCity: String = "",
+    val dreamMessage: String? = null,
 )
 
 /** What Settings can do. Defaults do nothing, so tests only override what they need. */
@@ -152,6 +161,13 @@ interface SettingsActions {
     fun deleteRow(name: String) {}
     fun resetOrder() {}
     fun setCompact(on: Boolean) {}
+    fun setAmbientStyle(style: AmbientStyle) {}
+    fun setAmbientClock(on: Boolean) {}
+    fun setAmbientWeather(on: Boolean) {}
+    fun setAmbientSeconds(seconds: Int) {}
+    fun setWeatherCity(city: String) {}
+    fun startScreensaver() {}
+    fun useAsTvScreensaver() {}
 }
 
 /** Countries offered for streaming availability; the TV's own setting is "Auto". */
@@ -218,9 +234,28 @@ fun SettingsScreen(vm: HomeViewModel, profile: DeviceProfile) {
         rows = vm.appRows,
         customOrder = vm.appOrder.isNotEmpty(),
         compact = vm.compact,
+        ambientStyle = vm.ambientStyle,
+        ambientClock = vm.ambientClock,
+        ambientWeather = vm.ambientWeather,
+        ambientSeconds = vm.ambientSeconds,
+        weatherCity = vm.weatherCity,
+        dreamMessage = vm.dreamMessage,
     )
+    val photos = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { granted -> if (granted) vm.changeAmbientStyle(AmbientStyle.PHOTOS) }
     val actions = remember(vm) {
         object : SettingsActions {
+            override fun setAmbientStyle(style: AmbientStyle) {
+                if (style == AmbientStyle.PHOTOS && !Ambient.photosAllowed(ctx)) runCatching { photos.launch(Ambient.photosPermission) }
+                else vm.changeAmbientStyle(style)
+            }
+            override fun setAmbientClock(on: Boolean) = vm.changeAmbientClock(on)
+            override fun setAmbientWeather(on: Boolean) = vm.changeAmbientWeather(on)
+            override fun setAmbientSeconds(seconds: Int) = vm.changeAmbientSeconds(seconds)
+            override fun setWeatherCity(city: String) = vm.changeWeatherCity(city)
+            override fun startScreensaver() = vm.startScreensaver()
+            override fun useAsTvScreensaver() = vm.useAsTvScreensaver()
             override fun setTier(tier: Tier?) = app.setTier(tier)
             override fun openRedirectSettings() { vm.openRedirectSettings() }
             override fun setRedirectEnabled(on: Boolean) = vm.changeRedirectEnabled(on)
@@ -305,6 +340,7 @@ fun SettingsContent(
 private fun sectionIcon(s: SettingsSection): ImageVector = when (s) {
     SettingsSection.HOME -> Icons.House
     SettingsSection.STARTUP -> Icons.Power
+    SettingsSection.SCREENSAVER -> Icons.Landscape
     SettingsSection.APPS -> Icons.Grid
     SettingsSection.CONTENT -> Icons.Film
     SettingsSection.INPUTS -> Icons.Input
@@ -360,6 +396,7 @@ private fun SectionBody(section: SettingsSection, m: SettingsModel, a: SettingsA
     when (section) {
         SettingsSection.HOME -> HomeSection(m, a)
         SettingsSection.STARTUP -> StartupSection(m, a)
+        SettingsSection.SCREENSAVER -> ScreensaverSection(m, a)
         SettingsSection.APPS -> AppsSection(m, a)
         SettingsSection.CONTENT -> ContentSection(m, a)
         SettingsSection.INPUTS -> InputsSection(m, a)
@@ -431,6 +468,37 @@ private fun StartupSection(m: SettingsModel, a: SettingsActions) {
         }
     }
     if (m.homeMode == HomeMode.NONE) { Spacer(Modifier.height(6.dp)); Status("Works once the Home button service is on.") }
+}
+
+@Composable
+private fun ScreensaverSection(m: SettingsModel, a: SettingsActions) {
+    Group {
+        SettingRow("Start now", a::startScreensaver, icon = Icons.Play)
+        SettingRow("Use as the TV's screensaver", a::useAsTvScreensaver, enabled = !m.proBusy, chevron = true)
+    }
+    m.dreamMessage?.let { Spacer(Modifier.height(6.dp)); Status(it) }
+    Group("Show") {
+        AmbientStyle.entries.forEach { s ->
+            OptionRow(s.label, m.ambientStyle == s, { a.setAmbientStyle(s) }, subtitle = when (s) {
+                AmbientStyle.NATURE -> "Featured landscape photography"
+                AmbientStyle.SPACE -> "Galaxies, nebulae and planets"
+                AmbientStyle.FILMS -> "Artwork from what's popular"
+                AmbientStyle.PHOTOS -> "From this TV and USB drives"
+                AmbientStyle.CLOCK -> "A dim clock on black, easy on the screen"
+            })
+        }
+    }
+    Group("On screen") {
+        if (m.ambientStyle != AmbientStyle.CLOCK) ToggleRow("Clock", m.ambientClock, a::setAmbientClock)
+        ToggleRow("Weather", m.ambientWeather, a::setAmbientWeather)
+        if (m.ambientWeather) TextFieldRow("City", m.weatherCity, "For example Mumbai", a::setWeatherCity)
+    }
+    if (m.ambientStyle != AmbientStyle.CLOCK) Group("Change picture every") {
+        listOf(15 to "15 seconds", 30 to "30 seconds", 60 to "1 minute", 180 to "3 minutes").forEach { (sec, label) ->
+            OptionRow(label, m.ambientSeconds == sec, { a.setAmbientSeconds(sec) })
+        }
+    }
+    Group { SettingRow("When it starts", { m.links[SettingsSection.DISPLAY]?.firstOrNull { it.title == "Screensaver" }?.let(a::openLink) }, chevron = true, subtitle = "Set in the TV's own settings") }
 }
 
 @Composable
