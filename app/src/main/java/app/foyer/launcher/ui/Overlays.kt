@@ -105,21 +105,21 @@ fun QuickPanel(model: QuickModel, actions: QuickActions) {
     val ctx = LocalContext.current
     Overlay(Alignment.CenterEnd) {
         Column(
-            Modifier.padding(18.dp).width(352.dp).fillMaxHeight()
+            Modifier.padding(16.dp).width(296.dp).fillMaxHeight()
                 .background(PanelColor, PanelShape).border(1.dp, Palette.Stroke, PanelShape)
-                .padding(20.dp)
+                .padding(16.dp)
                 .trapFocus()
                 .verticalScroll(rememberScrollState()),
         ) {
-            Text("Quick settings", fontSize = 18.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp)
-            Spacer(Modifier.height(14.dp))
+            Text("Quick settings", fontSize = 15.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.2).sp)
+            Spacer(Modifier.height(12.dp))
 
             val sleepValue = when {
                 !model.sleepAvailable -> "Needs the Home button service"
                 model.sleepEndsAt == 0L -> "Off"
                 else -> {
                     val left = ((model.sleepEndsAt - model.now + 59_999) / 60_000).coerceAtLeast(1)
-                    "Off at ${DateFormat.getTimeFormat(ctx).format(Date(model.sleepEndsAt))} · $left min"
+                    "Off in $left min"
                 }
             }
             val net = when (model.network) {
@@ -138,15 +138,12 @@ fun QuickPanel(model: QuickModel, actions: QuickActions) {
                 ),
                 first,
             )
-            Spacer(Modifier.height(10.dp))
-            Note("To cast, press Cast in YouTube, Netflix or any app on your phone and choose ${model.castName}.", Modifier.padding(horizontal = 0.dp))
-
             if (model.inputs.isNotEmpty()) {
-                SectionLabel("Inputs")
-                model.inputs.forEach { i -> SettingRow(i.label, { actions.input(i) }) }
+                Spacer(Modifier.height(8.dp))
+                TileGrid(model.inputs.map { i -> Tile(Icons.Input, i.label, "Input", { actions.input(i) }) }, null)
             }
-            Spacer(Modifier.height(10.dp))
-            SettingRow("Froyer settings", actions::froyerSettings)
+            Spacer(Modifier.height(8.dp))
+            TileGrid(listOf(Tile(Icons.Settings, "Froyer settings", "Home, apps and more", actions::froyerSettings)), null)
         }
     }
 }
@@ -154,12 +151,12 @@ fun QuickPanel(model: QuickModel, actions: QuickActions) {
 private class Tile(val icon: ImageVector, val title: String, val value: String, val onClick: () -> Unit, val active: Boolean = false)
 
 @Composable
-private fun TileGrid(tiles: List<Tile>, first: FocusRequester) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+private fun TileGrid(tiles: List<Tile>, first: FocusRequester?) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         tiles.chunked(2).forEachIndexed { r, pair ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 pair.forEachIndexed { c, t ->
-                    QuickTile(t, Modifier.weight(1f).then(if (r == 0 && c == 0) Modifier.focusRequester(first) else Modifier))
+                    QuickTile(t, Modifier.weight(1f).then(if (r == 0 && c == 0 && first != null) Modifier.focusRequester(first) else Modifier))
                 }
             }
         }
@@ -170,8 +167,8 @@ private fun TileGrid(tiles: List<Tile>, first: FocusRequester) {
 private fun QuickTile(t: Tile, modifier: Modifier) {
     Surface(
         onClick = t.onClick,
-        modifier = modifier.height(78.dp),
-        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(16.dp)),
+        modifier = modifier.height(64.dp),
+        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(14.dp)),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = if (t.active) Palette.Accent.copy(alpha = 0.2f) else Color.White.copy(alpha = 0.07f),
             contentColor = if (t.active) Palette.Accent else Color.White,
@@ -180,11 +177,11 @@ private fun QuickTile(t: Tile, modifier: Modifier) {
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.04f),
     ) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.SpaceBetween) {
-            Icon(t.icon, contentDescription = null, modifier = Modifier.size(18.dp))
+        Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            Icon(t.icon, contentDescription = null, modifier = Modifier.size(15.dp))
             Column {
-                Text(t.title, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
-                Text(t.value, fontSize = 10.5.sp, color = LocalContentColor.current.copy(alpha = 0.65f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(t.title, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                Text(t.value, fontSize = 9.5.sp, color = LocalContentColor.current.copy(alpha = 0.65f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

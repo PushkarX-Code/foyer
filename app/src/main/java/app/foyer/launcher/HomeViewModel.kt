@@ -593,6 +593,11 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     fun changeShowGamesOnHome(on: Boolean) { foyer.prefs.showGamesOnHome = on; showGamesOnHome = on }
     fun changeTopShelf(on: Boolean) { foyer.prefs.topShelf = on; topShelf = on }
 
+    var compact by mutableStateOf(foyer.prefs.compact)
+        private set
+
+    fun changeCompact(on: Boolean) { foyer.prefs.compact = on; compact = on }
+
     fun changeStartTarget(t: StartTarget) {
         foyer.prefs.startup = t.encode()
         startTarget = t

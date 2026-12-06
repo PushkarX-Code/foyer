@@ -80,6 +80,9 @@ class MainActivity : ComponentActivity() {
                 vm.updateState == UpdateState.AVAILABLE -> TopNotice("Update ready") { vm.openSettings(SettingsSection.UPDATES) }
                 else -> null
             }
+            val base = androidx.compose.ui.platform.LocalDensity.current
+            val density = if (vm.compact) androidx.compose.ui.unit.Density(base.density * 0.85f, base.fontScale) else base
+            CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides density) {
             FroyerTheme {
                 if (vm.showOnboarding) {
                     OnboardingScreen(vm)
@@ -110,6 +113,7 @@ class MainActivity : ComponentActivity() {
                 }
                 if (vm.quickOpen) QuickSettings(vm)
                 }
+            }
             }
         }
     }

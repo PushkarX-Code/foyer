@@ -112,6 +112,7 @@ data class SettingsModel(
     val usageMessage: String? = null,
     val rows: List<AppRow> = emptyList(),
     val customOrder: Boolean = false,
+    val compact: Boolean = false,
 )
 
 /** What Settings can do. Defaults do nothing, so tests only override what they need. */
@@ -144,6 +145,7 @@ interface SettingsActions {
     fun allowUsageAccess() {}
     fun deleteRow(name: String) {}
     fun resetOrder() {}
+    fun setCompact(on: Boolean) {}
 }
 
 /** Countries offered for streaming availability; the TV's own setting is "Auto". */
@@ -209,6 +211,7 @@ fun SettingsScreen(vm: HomeViewModel, profile: DeviceProfile) {
         usageMessage = vm.usageMessage,
         rows = vm.appRows,
         customOrder = vm.appOrder.isNotEmpty(),
+        compact = vm.compact,
     )
     val actions = remember(vm) {
         object : SettingsActions {
@@ -240,6 +243,7 @@ fun SettingsScreen(vm: HomeViewModel, profile: DeviceProfile) {
             override fun allowUsageAccess() = vm.allowUsageAccess()
             override fun deleteRow(name: String) = vm.deleteRow(name)
             override fun resetOrder() = vm.resetOrder()
+            override fun setCompact(on: Boolean) = vm.changeCompact(on)
         }
     }
     SettingsContent(model, actions, tabs = if (vm.hasArtwork) AllTabs else AppsOnlyTabs, initialSection = vm.settingsSection)
@@ -359,6 +363,10 @@ private fun HomeSection(m: SettingsModel, a: SettingsActions) {
             subtitle = "Switches back on: ${m.proDisabled.joinToString()}. Do this before uninstalling Froyer.")
     }
     SettingRow("Run setup again", a::reopenSetup, subtitle = "The three-step setup from the first start.")
+
+    SectionLabel("Size")
+    OptionRow("Standard", !m.compact, { a.setCompact(false) }, subtitle = "Sized for watching from the sofa.")
+    OptionRow("Compact", m.compact, { a.setCompact(true) }, subtitle = "Everything at 85%: more apps and titles fit on screen.")
 
     SectionLabel("On the home screen")
     if (m.hasArtwork) {

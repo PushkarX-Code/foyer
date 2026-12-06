@@ -335,4 +335,14 @@ class ScreenshotTest {
             SettingsContent(settingsModel().copy(startTarget = StartTarget.Input("hdmi1")), object : SettingsActions {}, initialSection = SettingsSection.STARTUP)
         }
     }
+
+    @Test
+    fun homeCompact() = paparazzi.snapshot {
+        Frame {
+            val base = androidx.compose.ui.platform.LocalDensity.current
+            CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(base.density * 0.85f, base.fontScale)) {
+                FullHome(fullState())
+            }
+        }
+    }
 }

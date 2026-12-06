@@ -105,6 +105,11 @@ class Prefs(context: Context) {
         set(value) = sp.edit { putLong("sleep_at", value) }
 
     /** The TV has allowed Froyer's debugging key before, so using it shows no prompt. */
+    /** Draws everything at 85% so more fits on screen. */
+    var compact: Boolean
+        get() = sp.getBoolean("compact", false)
+        set(value) = sp.edit { putBoolean("compact", value) }
+
     var adbTrusted: Boolean
         get() = sp.getBoolean("adb_trusted", false)
         set(value) = sp.edit { putBoolean("adb_trusted", value) }
