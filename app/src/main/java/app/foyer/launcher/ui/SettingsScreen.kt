@@ -267,8 +267,8 @@ fun SettingsContent(
     LaunchedEffect(Unit) { first.requestFocusWhenReady() }
 
     Column(Modifier.fillMaxSize().background(Palette.Ink)) {
-        TopBar(Screen.SETTINGS, onNavigate = actions::navigate, onSearch = actions::search, tabs = tabs)
-        Row(Modifier.fillMaxSize().padding(start = 44.dp, end = 44.dp, top = 20.dp)) {
+        // No tabs or clock here, as in Apple TV settings: Back returns to Home.
+        Row(Modifier.fillMaxSize().padding(start = 44.dp, end = 44.dp, top = 40.dp)) {
             // Sections: moving focus through the list switches the panel, as on TV settings.
             LazyColumn(Modifier.width(224.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 item {
