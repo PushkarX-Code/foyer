@@ -71,76 +71,67 @@ fun OnboardingContent(
     val primary = remember(step) { FocusRequester() }
     LaunchedEffect(step, model.serviceOn) { primary.requestFocusWhenReady() }
 
-    Box(
-        Modifier.fillMaxSize().background(
-            Brush.radialGradient(listOf(Color(0xFF1C1712), Palette.Ink), radius = 1400f),
-        ),
-    ) {
-        Column(Modifier.padding(start = 96.dp, top = 70.dp).width(520.dp)) {
-            Image(painterResource(R.drawable.lockup), contentDescription = "Froyer", modifier = Modifier.height(30.dp))
-            Spacer(Modifier.height(44.dp))
+    Box(Modifier.fillMaxSize().background(Palette.Ink).background(
+        Brush.radialGradient(listOf(Color(0xFF1E2B4D).copy(alpha = 0.7f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(960f, -100f), radius = 1300f),
+    )) {
+        Column(Modifier.align(Alignment.Center).width(560.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             when (step) {
                 0 -> {
-                    Title("Welcome to Froyer.")
-                    Body("A fast, ad-free home screen for this TV. Two quick steps make it open whenever you press Home.")
+                    Image(painterResource(R.drawable.lockup), contentDescription = "Froyer", modifier = Modifier.height(40.dp))
+                    Spacer(Modifier.height(28.dp))
+                    Body("A fast, ad-free home for your TV.")
                     Buttons {
-                        ActionButton("Set up", { step = 1 }, Modifier.focusRequester(primary))
-                        ActionButton("Not now", onFinish, primary = false)
+                        CardPill("Get started", null, primary = true, onClick = { step = 1 }, modifier = Modifier.focusRequester(primary))
+                        CardPill("Not now", null, primary = false, onClick = onFinish)
                     }
                 }
                 1 -> {
-                    Title("Open Froyer with the Home button.")
+                    HeroIcon(Icons.House, Color(0xFF3A7BFF), Color(0xFF00C2FF))
+                    Title("Use the Home button")
                     if (model.serviceOn) {
-                        Body("Done. Pressing Home and turning on the TV now open Froyer.")
-                        Buttons { ActionButton("Next", { step = 2 }, Modifier.focusRequester(primary)) }
+                        Body("Done. Home now opens here.")
+                        Buttons { CardPill("Next", null, primary = true, onClick = { step = 2 }, modifier = Modifier.focusRequester(primary)) }
                     } else {
-                        Body(
-                            "In the TV's settings, open Accessibility, choose Froyer Home button and turn it on. " +
-                                "Then press Back to return here. It only checks which app just opened, never what's on screen.",
-                        )
+                        Body("In Accessibility, turn on Froyer Home button, then press Back.")
                         if (model.restrictedSettings) {
-                            Note(
-                                "If Froyer is greyed out there: open Settings, Apps, Froyer and choose Allow restricted settings, then try again.",
-                                Modifier.padding(top = 8.dp),
-                            )
+                            Spacer(Modifier.height(6.dp))
+                            Text("Greyed out? Settings, Apps, Froyer, Allow restricted settings.", fontSize = 11.5.sp, color = Palette.Faint)
                         }
                         Buttons {
-                            ActionButton("Open settings", onOpenService, Modifier.focusRequester(primary))
-                            ActionButton("Skip", { step = 2 }, primary = false)
+                            CardPill("Open settings", null, primary = true, onClick = onOpenService, modifier = Modifier.focusRequester(primary))
+                            CardPill("Skip", null, primary = false, onClick = { step = 2 })
                         }
                     }
                 }
                 2 -> {
-                    Title("Optional: Pro mode.")
+                    HeroIcon(Icons.Bolt, Color(0xFFFF7A59), Color(0xFFB15CFF))
+                    Title("Pro mode")
                     when {
                         model.homeMode == HomeMode.DEFAULT -> {
-                            Body("Froyer is now the TV's home screen. No flash of the old one at start-up.")
-                            Buttons { ActionButton("Next", { step = 3 }, Modifier.focusRequester(primary)) }
+                            Body("Done. No flash at start-up.")
+                            Buttons { CardPill("Next", null, primary = true, onClick = { step = 3 }, modifier = Modifier.focusRequester(primary)) }
                         }
                         model.proBusy -> Body(model.proMessage ?: "Working…")
                         else -> {
-                            Body(
-                                "Makes Froyer the TV's only home screen, so the old one never flashes at start-up. " +
-                                    "It needs Developer options and USB debugging on (Settings, System, About: press " +
-                                    "Android TV OS build 7 times). You can undo it any time in Froyer's Settings.",
-                            )
-                            model.proMessage?.let { Note(it, Modifier.padding(top = 8.dp)) }
+                            Body("No flash of the old home screen at start-up. Needs USB debugging.")
+                            model.proMessage?.let { Spacer(Modifier.height(6.dp)); Text(it, fontSize = 11.5.sp, color = Palette.Accent) }
                             Buttons {
-                                ActionButton("Turn on Pro mode", onRunPro, Modifier.focusRequester(primary))
-                                ActionButton("Skip", { step = 3 }, primary = false)
+                                CardPill("Turn on", null, primary = true, onClick = onRunPro, modifier = Modifier.focusRequester(primary))
+                                CardPill("Skip", null, primary = false, onClick = { step = 3 })
                             }
                         }
                     }
                 }
                 else -> {
-                    Title("You're all set.")
-                    Body("Everything here can be changed later in Settings, the sliders icon at the top right.")
-                    Buttons { ActionButton("Start", onFinish, Modifier.focusRequester(primary)) }
+                    HeroIcon(Icons.Check, Color(0xFF00D4A0), Color(0xFF3A7BFF))
+                    Title("You're all set")
+                    Body("Change anything later in Settings.")
+                    Buttons { CardPill("Start", null, primary = true, onClick = onFinish, modifier = Modifier.focusRequester(primary)) }
                 }
             }
         }
         Row(
-            Modifier.align(Alignment.BottomStart).padding(start = 96.dp, bottom = 56.dp),
+            Modifier.align(Alignment.BottomCenter).padding(bottom = 48.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             repeat(4) { i ->
@@ -152,15 +143,26 @@ fun OnboardingContent(
     }
 }
 
+/** A large rounded icon on a soft colour field, matching the tool tiles. */
+@Composable
+fun HeroIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, a: Color, b: Color) {
+    Box(
+        Modifier.size(76.dp)
+            .background(Brush.linearGradient(listOf(a, b)), androidx.compose.foundation.shape.RoundedCornerShape(20.dp)),
+        contentAlignment = Alignment.Center,
+    ) { androidx.tv.material3.Icon(icon, null, Modifier.size(34.dp), tint = Color.White) }
+    Spacer(Modifier.height(24.dp))
+}
+
 @Composable
 private fun Title(text: String) {
-    Text(text, fontSize = 34.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.8).sp)
-    Spacer(Modifier.height(14.dp))
+    Text(text, fontSize = 30.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.8).sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    Spacer(Modifier.height(10.dp))
 }
 
 @Composable
 private fun Body(text: String) {
-    Text(text, fontSize = 14.sp, lineHeight = 21.sp, color = Palette.Dim)
+    Text(text, fontSize = 14.sp, lineHeight = 21.sp, color = Palette.Dim, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
 }
 
 @Composable

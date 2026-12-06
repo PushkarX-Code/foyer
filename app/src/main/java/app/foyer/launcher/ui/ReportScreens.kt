@@ -23,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -65,23 +66,20 @@ fun ReportPanel(report: String, url: String, modifier: Modifier = Modifier) {
     val qr = remember(url) { qrBitmap(url) }
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(28.dp)) {
         Column(Modifier.width(420.dp)) {
-            Text("What the report contains", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text("Report", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(8.dp))
             Box(Modifier.background(Color.White.copy(alpha = 0.06f), RoundedCornerShape(12.dp)).padding(14.dp)) {
                 Text(report, fontSize = 10.sp, lineHeight = 14.sp, color = Palette.Dim)
             }
             Spacer(Modifier.height(8.dp))
-            Text(
-                "No accounts, no viewing history, no network details. Froyer never sends it: you do, from your phone.",
-                fontSize = 11.sp, lineHeight = 15.sp, color = Palette.Faint,
-            )
+            Text("Nothing personal is included.", fontSize = 11.sp, color = Palette.Faint)
         }
         Column {
-            Text("Scan to send from your phone", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text("Scan to send", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(10.dp))
             if (qr != null) {
                 Box(Modifier.background(Color.White, RoundedCornerShape(12.dp)).padding(10.dp)) {
-                    Image(qr, contentDescription = "QR code for the report", modifier = Modifier.size(200.dp))
+                    Image(qr, contentDescription = "QR code for the report", modifier = Modifier.size(150.dp))
                 }
             } else {
                 Text("The report is too long for a QR code on this TV.", fontSize = 11.sp, color = Palette.Faint)
@@ -150,28 +148,25 @@ fun SafeModeContent(
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { first.requestFocusWhenReady() }
 
-    Column(Modifier.fillMaxSize().background(Palette.Ink).verticalScroll(rememberScrollState()).padding(start = 96.dp, top = 60.dp, end = 64.dp)) {
-        Image(painterResource(R.drawable.lockup), contentDescription = "Froyer", modifier = Modifier.height(26.dp))
-        Spacer(Modifier.height(36.dp))
-        Text("Froyer closed unexpectedly.", fontSize = 30.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.6).sp)
-        Spacer(Modifier.height(12.dp))
-        Text(
-            "So the TV's own home screen took over, and your TV works as normal. You can try Froyer again, " +
-                "check for a fixed version, or send us a report.",
-            fontSize = 14.sp, lineHeight = 21.sp, color = Palette.Dim, modifier = Modifier.width(560.dp),
-        )
+    Column(
+        Modifier.fillMaxSize().background(Palette.Ink).verticalScroll(rememberScrollState()).padding(top = if (showReport) 40.dp else 120.dp, bottom = 40.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        HeroIcon(Icons.Refresh, Color(0xFFFF7A59), Color(0xFFFF4FA3))
+        Text("Something went wrong", fontSize = 30.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.6).sp)
+        Spacer(Modifier.height(10.dp))
+        Text("Your TV's own home screen is on for now.", fontSize = 14.sp, color = Palette.Dim)
         message?.let { Spacer(Modifier.height(10.dp)); Text(it, fontSize = 13.sp, color = Palette.Accent) }
-        Spacer(Modifier.height(24.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ActionButton("Try again", onTryAgain, Modifier.focusRequester(first))
-            ActionButton("Check for update", onCheckUpdate, primary = false)
-            ActionButton(if (showReport) "Hide report" else "Send a report", { showReport = !showReport }, primary = false)
-            if (tvHomeOff) ActionButton("Give Home back to the TV", onGiveHomeBack, primary = false)
+        Spacer(Modifier.height(26.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            CardPill("Try again", null, primary = true, onClick = onTryAgain, modifier = Modifier.focusRequester(first))
+            CardPill("Check for update", null, primary = false, onClick = onCheckUpdate)
+            CardPill(if (showReport) "Hide report" else "Send report", null, primary = false, onClick = { showReport = !showReport })
+            if (tvHomeOff) CardPill("Use TV home", null, primary = false, onClick = onGiveHomeBack)
         }
         if (showReport) {
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(28.dp))
             ReportPanel(report, reportUrl)
         }
-        Spacer(Modifier.height(40.dp))
     }
 }
