@@ -367,5 +367,9 @@ class ScreenshotTest {
         ),
     )
 
-    @Test fun settingsScreensaver() = settings(SettingsSection.SCREENSAVER)
+    @Test fun settingsScreensaver() = paparazzi.snapshot {
+        Frame {
+            SettingsContent(settingsModel().copy(ambientPreview = "https://x/hero_dune.jpg", weatherCity = "Delhi"), object : SettingsActions {}, initialSection = SettingsSection.SCREENSAVER)
+        }
+    }
 }

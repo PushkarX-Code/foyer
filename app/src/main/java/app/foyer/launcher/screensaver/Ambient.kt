@@ -50,6 +50,21 @@ object Ambient {
         AmbientStyle.CLOCK -> emptyList()
     }.shuffled()
 
+    /** A picture for the settings preview, from what's already downloaded (never waits on the network). */
+    suspend fun preview(app: FoyerApp, style: AmbientStyle): Any? = withContext(Dispatchers.IO) {
+        when (style) {
+            AmbientStyle.NATURE, AmbientStyle.SPACE -> {
+                val cat = if (style == AmbientStyle.NATURE) "Featured_pictures_of_landscapes" else "Featured_pictures_of_astronomy"
+                app.cacheDir.listFiles()?.firstOrNull { it.name.startsWith("ambient_$cat") }
+                    ?.let { parseCommons(it.readText()).firstOrNull()?.model }
+                    ?: commons(app, cat).firstOrNull()?.model
+            }
+            AmbientStyle.FILMS -> app.tmdb.cached().firstOrNull()?.let { TmdbImages.url(it.backdrop, "w780") }
+            AmbientStyle.PHOTOS -> photos(app).firstOrNull()?.model
+            AmbientStyle.CLOCK -> null
+        }
+    }
+
     /** Featured pictures in one Commons category, landscape-shaped, cached for a day. */
     private suspend fun commons(app: FoyerApp, category: String): List<Slide> = withContext(Dispatchers.IO) {
         val width = if (app.profile?.tier == Tier.LITE || (app.profile?.panelWidth ?: 1920) <= 1366) 1366 else 1920

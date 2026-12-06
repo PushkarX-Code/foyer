@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.tv.material3.Icon
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -128,6 +129,8 @@ data class SettingsModel(
     val ambientSeconds: Int = 30,
     val weatherCity: String = "",
     val dreamMessage: String? = null,
+    /** A picture from the chosen style for the preview card. */
+    val ambientPreview: Any? = null,
 )
 
 /** What Settings can do. Defaults do nothing, so tests only override what they need. */
@@ -240,6 +243,9 @@ fun SettingsScreen(vm: HomeViewModel, profile: DeviceProfile) {
         ambientSeconds = vm.ambientSeconds,
         weatherCity = vm.weatherCity,
         dreamMessage = vm.dreamMessage,
+        ambientPreview = androidx.compose.runtime.produceState<Any?>(null, vm.ambientStyle) {
+            value = runCatching { Ambient.preview(app, vm.ambientStyle) }.getOrNull()
+        }.value,
     )
     val photos = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
@@ -472,10 +478,9 @@ private fun StartupSection(m: SettingsModel, a: SettingsActions) {
 
 @Composable
 private fun ScreensaverSection(m: SettingsModel, a: SettingsActions) {
-    Group {
-        SettingRow("Start now", a::startScreensaver, chevron = true)
-        SettingRow("Use as the TV's screensaver", a::useAsTvScreensaver, enabled = !m.proBusy, chevron = true)
-    }
+    Spacer(Modifier.height(6.dp))
+    ScreensaverPreview(m, a::startScreensaver)
+    Group { SettingRow("Use as the TV's screensaver", a::useAsTvScreensaver, enabled = !m.proBusy, chevron = true) }
     m.dreamMessage?.let { Spacer(Modifier.height(6.dp)); Status(it) }
     Group("Show") {
         AmbientStyle.entries.forEach { s ->
@@ -499,6 +504,60 @@ private fun ScreensaverSection(m: SettingsModel, a: SettingsActions) {
         }
     }
     Group { SettingRow("When it starts", { m.links[SettingsSection.DISPLAY]?.firstOrNull { it.title == "Screensaver" }?.let(a::openLink) }, chevron = true, subtitle = "Set in the TV's own settings") }
+}
+
+/** The chosen style as a wide card; pressing it starts the screensaver. */
+@Composable
+private fun ScreensaverPreview(m: SettingsModel, onStart: () -> Unit) {
+    val shape = RoundedCornerShape(18.dp)
+    var focused by remember { mutableStateOf(false) }
+    Surface(
+        onClick = onStart,
+        modifier = Modifier.fillMaxWidth().height(176.dp).onFocusChanged { focused = it.isFocused },
+        shape = ClickableSurfaceDefaults.shape(shape),
+        colors = ClickableSurfaceDefaults.colors(containerColor = Color(0xFF16171B), focusedContainerColor = Color(0xFF16171B)),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.02f),
+        border = ClickableSurfaceDefaults.border(
+            focusedBorder = androidx.tv.material3.Border(androidx.compose.foundation.BorderStroke(2.dp, Color.White), shape = shape),
+        ),
+    ) {
+        val ctx = LocalContext.current
+        val loader = (ctx.applicationContext as? FoyerApp)?.imageLoader ?: coil3.SingletonImageLoader.get(ctx)
+        if (m.ambientPreview != null) {
+            coil3.compose.AsyncImage(m.ambientPreview, null, loader, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+        } else {
+            // Clock only, or no picture downloaded yet: the clock itself, large and dim, as on the screensaver.
+            Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF141821), Color(0xFF050608)))))
+            Text(
+                android.text.format.DateFormat.getTimeFormat(ctx).format(java.util.Date()).substringBefore(' '),
+                modifier = Modifier.align(Alignment.CenterEnd).padding(end = 36.dp),
+                fontSize = 72.sp, fontWeight = FontWeight.Medium, letterSpacing = (-2).sp, color = Color.White.copy(alpha = 0.16f),
+            )
+        }
+        Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.78f), 0.65f to Color.Black.copy(alpha = 0.1f), 1f to Color.Transparent)))
+        Column(Modifier.align(Alignment.CenterStart).padding(horizontal = 24.dp)) {
+            Text(m.ambientStyle.label, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White, letterSpacing = (-0.3).sp)
+            Spacer(Modifier.height(4.dp))
+            val details = listOfNotNull(
+                if (m.ambientStyle == AmbientStyle.CLOCK) null else when (m.ambientSeconds) { 60 -> "Every minute"; 180 -> "Every 3 minutes"; else -> "Every ${m.ambientSeconds} seconds" },
+                if (m.ambientClock || m.ambientStyle == AmbientStyle.CLOCK) "Clock" else null,
+                if (m.ambientWeather && m.weatherCity.isNotBlank()) "Weather in ${m.weatherCity}" else null,
+            )
+            Text(details.joinToString(" · "), fontSize = 11.5.sp, color = Color.White.copy(alpha = 0.72f))
+            Spacer(Modifier.height(16.dp))
+            Row(
+                Modifier.height(34.dp)
+                    .background(if (focused) Color.White else Color.White.copy(alpha = 0.18f), RoundedCornerShape(50))
+                    .padding(start = 14.dp, end = 18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val c = if (focused) Color(0xFF111111) else Color.White
+                Icon(Icons.Play, contentDescription = null, modifier = Modifier.size(13.dp), tint = c)
+                Spacer(Modifier.width(8.dp))
+                Text("Start now", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = c)
+            }
+        }
+    }
 }
 
 @Composable
