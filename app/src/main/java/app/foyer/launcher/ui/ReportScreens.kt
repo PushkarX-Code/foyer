@@ -152,7 +152,7 @@ fun SafeModeContent(
         Modifier.fillMaxSize().background(Palette.Ink).verticalScroll(rememberScrollState()).padding(top = if (showReport) 40.dp else 120.dp, bottom = 40.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        HeroIcon(Icons.Refresh, Color(0xFFFF7A59), Color(0xFFFF4FA3))
+        HeroIcon(Icons.Refresh, Color(0xFFFF7A59), Color(0xFFB15CFF))
         Text("Something went wrong", fontSize = 30.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.6).sp)
         Spacer(Modifier.height(10.dp))
         Text("Your TV's own home screen is on for now.", fontSize = 14.sp, color = Palette.Dim)

@@ -2,6 +2,7 @@ package app.foyer.launcher.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -86,7 +87,7 @@ fun OnboardingContent(
                     }
                 }
                 1 -> {
-                    HeroIcon(Icons.House, Color(0xFF3A7BFF), Color(0xFF00C2FF))
+                    HeroIcon(Icons.House, Color(0xFF3A7BFF), Color(0xFF00D4A0))
                     Title("Use the Home button")
                     if (model.serviceOn) {
                         Body("Done. Home now opens here.")
@@ -104,7 +105,7 @@ fun OnboardingContent(
                     }
                 }
                 2 -> {
-                    HeroIcon(Icons.Bolt, Color(0xFFFF7A59), Color(0xFFB15CFF))
+                    HeroIcon(Icons.Bolt, Color(0xFFFFB13B), Color(0xFFFF4FA3))
                     Title("Pro mode")
                     when {
                         model.homeMode == HomeMode.DEFAULT -> {
@@ -143,15 +144,23 @@ fun OnboardingContent(
     }
 }
 
-/** A large rounded icon on a soft colour field, matching the tool tiles. */
+/** A large rounded icon on a soft colour field, in the same style as the tool tiles. */
 @Composable
 fun HeroIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, a: Color, b: Color) {
-    Box(
-        Modifier.size(76.dp)
-            .background(Brush.linearGradient(listOf(a, b)), androidx.compose.foundation.shape.RoundedCornerShape(20.dp)),
-        contentAlignment = Alignment.Center,
-    ) { androidx.tv.material3.Icon(icon, null, Modifier.size(34.dp), tint = Color.White) }
-    Spacer(Modifier.height(24.dp))
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp)
+    Box(contentAlignment = Alignment.Center) {
+        // A soft halo of the same colours behind the tile.
+        Box(Modifier.size(150.dp).background(Brush.radialGradient(listOf(a.copy(alpha = 0.28f), Color.Transparent))))
+        Box(
+            Modifier.size(88.dp)
+                .background(Color(0xFF14101F), shape)
+                .background(Brush.radialGradient(listOf(a, Color.Transparent), center = androidx.compose.ui.geometry.Offset(30f, 24f), radius = 190f), shape)
+                .background(Brush.radialGradient(listOf(b.copy(alpha = 0.9f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(170f, 170f), radius = 170f), shape)
+                .border(1.dp, Color.White.copy(alpha = 0.14f), shape),
+            contentAlignment = Alignment.Center,
+        ) { androidx.tv.material3.Icon(icon, null, Modifier.size(36.dp), tint = Color.White) }
+    }
+    Spacer(Modifier.height(10.dp))
 }
 
 @Composable
