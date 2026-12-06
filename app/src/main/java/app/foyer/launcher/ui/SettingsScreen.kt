@@ -272,7 +272,13 @@ fun SettingsContent(
             // Sections: moving focus through the list switches the panel, as on TV settings.
             LazyColumn(Modifier.width(224.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 item {
-                    Text("Settings", Modifier.padding(start = 12.dp, bottom = 10.dp), fontSize = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp)
+                    Row(Modifier.padding(start = 4.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        GlassBox(Modifier.size(34.dp), androidx.compose.foundation.shape.CircleShape) {
+                            RoundIconButton(Icons.Back, "Back", { actions.navigate(Screen.HOME) }, size = 34.dp)
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Text("Settings", fontSize = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp)
+                    }
                 }
                 items(SettingsSection.entries) { s ->
                     RailItem(
@@ -299,7 +305,7 @@ fun SettingsContent(
 private fun sectionIcon(s: SettingsSection): ImageVector = when (s) {
     SettingsSection.HOME -> Icons.House
     SettingsSection.STARTUP -> Icons.Power
-    SettingsSection.APPS -> Icons.Quick
+    SettingsSection.APPS -> Icons.Grid
     SettingsSection.CONTENT -> Icons.Film
     SettingsSection.INPUTS -> Icons.Input
     SettingsSection.DISPLAY -> Icons.Picture
@@ -529,5 +535,5 @@ private fun AboutSection(m: SettingsModel) {
     if (showReport) ReportPanel(m.report, m.reportUrl, Modifier.padding(start = 4.dp, top = 10.dp, bottom = 10.dp))
     Spacer(Modifier.height(10.dp))
     Status("Film and series data from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.")
-    Status("Built with Jetpack Compose for TV, Coil, OkHttp, dadb, ZXing and Inter (SIL Open Font License).")
+    Status("Built with Jetpack Compose for TV, Coil, OkHttp, dadb, ZXing, Lucide icons (ISC) and Inter (SIL Open Font License).")
 }
