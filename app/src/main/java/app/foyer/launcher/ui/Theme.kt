@@ -62,6 +62,20 @@ object Icons {
     val Mic = stroke("mic", "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z", "M5 11a7 7 0 0 0 14 0", "M12 18v3")
     val Check = stroke("check", "M5 12.5l4.5 4.5L19 7")
     val Download = stroke("download", "M12 4v11", "M7 10l5 5 5-5", "M5 20h14")
+    val Quick = stroke("quick", "M5 4h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z",
+        "M15 4h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z",
+        "M5 14h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z",
+        "M15 14h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z")
+    val Input = stroke("input", "M4 8h16v5l-2.5 3h-11L4 13z", "M9 11.5h6")
+    val Moon = stroke("moon", "M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z")
+    val Cast = stroke("cast", "M3 7V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5",
+        "M3 11a9 9 0 0 1 9 9", "M3 15a5 5 0 0 1 5 5", "M3 19.5h0.01")
+    val Wifi = stroke("wifi", "M2.5 9a14 14 0 0 1 19 0", "M5.5 12.5a9.5 9.5 0 0 1 13 0", "M8.8 16a5 5 0 0 1 6.4 0", "M12 19.5h0.01")
+    val Picture = stroke("picture", "M12 8a4 4 0 1 1 0 8a4 4 0 0 1 0-8z", "M12 2.5v2", "M12 19.5v2", "M2.5 12h2", "M19.5 12h2",
+        "M5.3 5.3l1.4 1.4", "M17.3 17.3l1.4 1.4", "M5.3 18.7l1.4-1.4", "M17.3 6.7l1.4-1.4")
+    val Sound = stroke("sound", "M4 9.5h3.5L12 5.5v13l-4.5-4H4z", "M15.5 9a4 4 0 0 1 0 6", "M18 6.5a7.5 7.5 0 0 1 0 11")
+    val Landscape = stroke("landscape", "M5 5h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z", "M4 16l5-5 4 4 2.5-2.5L20 17")
+    val Arrows = stroke("arrows", "M8 7l-5 5 5 5", "M16 7l5 5-5 5")
 }
 
 /** Inter, bundled (Latin subset) so every TV renders the same type regardless of its system font. */

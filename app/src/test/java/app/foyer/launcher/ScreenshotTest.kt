@@ -40,6 +40,15 @@ import app.foyer.launcher.system.SystemSettings
 import app.foyer.launcher.system.TvInput
 import app.foyer.launcher.ui.HomeState
 import app.foyer.launcher.ui.FroyerTheme
+import app.foyer.launcher.ui.AppMenu
+import app.foyer.launcher.ui.AppMenuActions
+import app.foyer.launcher.ui.LocalQuickPanel
+import app.foyer.launcher.ui.QuickActions
+import app.foyer.launcher.ui.QuickEntry
+import app.foyer.launcher.ui.QuickModel
+import app.foyer.launcher.ui.QuickPanel
+import app.foyer.launcher.data.AppRow
+import app.foyer.launcher.system.StartTarget
 import coil3.ImageLoader
 import coil3.asImage
 import coil3.compose.AsyncImagePreviewHandler
@@ -266,6 +275,64 @@ class ScreenshotTest {
                 )),
                 object : SettingsActions {}, initialSection = SettingsSection.ABOUT,
             )
+        }
+    }
+    /* ---------- Step 2: daily use ---------- */
+
+    private val inputs = listOf(TvInput("hdmi1", "HDMI 1"), TvInput("hdmi2", "HDMI 2 (ARC)"), TvInput("av", "AV"))
+
+    private fun fullState(moving: String? = null) = HomeState(
+        apps, titles.drop(1), titles.first(), ArtworkState.READY, WatchNextResult(WatchNextAccess.BLOCKED, emptyList()),
+        inputs = inputs,
+        recents = listOf(apps[2], apps[0], apps[4], apps[1]),
+        rows = listOf("Music" to listOf(apps[4], apps[1])),
+        games = listOf(TvApp("asphalt", "Asphalt", art("banner_kodi.png").asImageBitmap(), true, isGame = true)),
+        movingPkg = moving,
+    )
+
+    @Composable
+    private fun FullHome(state: HomeState) {
+        HomeContent(
+            state = state, profile = profile(Tier.LITE), loader = ImageLoader.Builder(paparazzi.context).build(),
+            actionFor = { t ->
+                when {
+                    "Prime" in t.providers.first() -> Watch.Open("Prime Video", "primevideo")
+                    "Netflix" in t.providers.first() -> Watch.Open("Netflix", "netflix")
+                    else -> Watch.Install("JioHotstar", "in.startv.hotstar")
+                }
+            },
+            onPreview = {}, onPerform = {}, onNavigate = {}, onLaunchApp = {}, onSearch = {},
+        )
+    }
+
+    @Test fun homeTopShelf() = paparazzi.snapshot { Frame { FullHome(fullState()) } }
+
+    @Test fun homeMovingApp() = paparazzi.snapshot { Frame { FullHome(fullState(moving = "primevideo")) } }
+
+    @Test
+    fun quickSettings() = paparazzi.snapshot {
+        Frame {
+            CompositionLocalProvider(LocalQuickPanel provides QuickEntry({})) {
+                FullHome(fullState())
+                QuickPanel(
+                    QuickModel(SystemSettings.Net.WIFI, "Living room TV", inputs, sleepEndsAt = 1_000_000L + 28 * 60_000L, sleepAvailable = true, now = 1_000_000L),
+                    object : QuickActions {},
+                )
+            }
+        }
+    }
+
+    @Test
+    fun appMenu() = paparazzi.snapshot {
+        Frame {
+            FullHome(fullState())
+            AppMenu(apps[0], listOf(AppRow("Music", listOf("spotify")), AppRow("Kids", listOf("netflix"))), canMove = true, object : AppMenuActions {})
+        }
+    }
+
+    @Test fun settingsStartup() = paparazzi.snapshot {
+        Frame {
+            SettingsContent(settingsModel().copy(startTarget = StartTarget.Input("hdmi1")), object : SettingsActions {}, initialSection = SettingsSection.STARTUP)
         }
     }
 }

@@ -10,6 +10,15 @@ import app.foyer.launcher.data.Tmdb
 import app.foyer.launcher.perf.DeviceProfile
 import app.foyer.launcher.perf.Tier
 import app.foyer.launcher.system.CrashGuard
+import app.foyer.launcher.system.SleepTimer
+import app.foyer.launcher.system.StartTarget
+import app.foyer.launcher.system.Startup
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.SystemClock
+import androidx.core.content.ContextCompat
 import coil3.ImageLoader
 import coil3.disk.DiskCache
 import coil3.memory.MemoryCache
@@ -47,6 +56,31 @@ class FoyerApp : Application() {
             .build()
         tmdb = Tmdb(BuildConfig.TMDB_TOKEN, http, cacheDir.resolve("tmdb.json"))
         applyProfile(DeviceProfile.detect(this, prefs.tierOverride))
+        SleepTimer.init(this, prefs)
+        watchScreenOn()
+    }
+
+    /**
+     * Start-up choice on wake from standby: if Home doesn't appear within a few seconds (the TV
+     * went back to the last app), open the chosen app or input anyway.
+     */
+    private fun watchScreenOn() {
+        val handler = android.os.Handler(mainLooper)
+        val fallback = Runnable {
+            if (Startup.screenOnAt != 0L && !crashGuard.safeMode) {
+                Startup.screenOnAt = 0L
+                Startup.open(this, StartTarget.parse(prefs.startup))
+            }
+        }
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                if (StartTarget.parse(prefs.startup) == StartTarget.Home) return
+                Startup.screenOnAt = SystemClock.elapsedRealtime()
+                handler.removeCallbacks(fallback)
+                handler.postDelayed(fallback, 5_000)
+            }
+        }
+        ContextCompat.registerReceiver(this, receiver, IntentFilter(Intent.ACTION_SCREEN_ON), ContextCompat.RECEIVER_NOT_EXPORTED)
     }
 
     /** Switch tier at runtime: rebuilds the image pipeline with the new limits. */

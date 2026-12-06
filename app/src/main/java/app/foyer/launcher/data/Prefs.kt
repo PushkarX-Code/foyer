@@ -56,4 +56,56 @@ class Prefs(context: Context) {
     var lastUpdateCheck: Long
         get() = sp.getLong("last_update_check", 0L)
         set(value) = sp.edit { putLong("last_update_check", value) }
+
+    /** Package order chosen with Move, first to last. Apps not listed follow in the default order. */
+    var appOrder: List<String>
+        get() = sp.getString("app_order", "").orEmpty().split(',').filter { it.isNotBlank() }
+        set(value) = sp.edit { putString("app_order", value.joinToString(",")) }
+
+    /** Rows the user made, as JSON (see Arrange). */
+    var appRows: String
+        get() = sp.getString("app_rows", "[]") ?: "[]"
+        set(value) = sp.edit { putString("app_rows", value) }
+
+    /** When each app was last opened from Froyer, as JSON. Never leaves the TV. */
+    var launches: String
+        get() = sp.getString("launches", "{}") ?: "{}"
+        set(value) = sp.edit { putString("launches", value) }
+
+    var showInputsOnHome: Boolean
+        get() = sp.getBoolean("home_inputs", true)
+        set(value) = sp.edit { putBoolean("home_inputs", value) }
+
+    var showRecentOnHome: Boolean
+        get() = sp.getBoolean("home_recent", true)
+        set(value) = sp.edit { putBoolean("home_recent", value) }
+
+    var showGamesOnHome: Boolean
+        get() = sp.getBoolean("home_games", true)
+        set(value) = sp.edit { putBoolean("home_games", value) }
+
+    /** Focusing a streaming app shows that service's titles in the big preview. */
+    var topShelf: Boolean
+        get() = sp.getBoolean("top_shelf", true)
+        set(value) = sp.edit { putBoolean("top_shelf", value) }
+
+    /** What opens when the TV turns on (see StartTarget). */
+    var startup: String
+        get() = sp.getString("startup", "home") ?: "home"
+        set(value) = sp.edit { putString("startup", value) }
+
+    /** Wall-clock time of the boot Froyer last handled. */
+    var lastBoot: Long
+        get() = sp.getLong("last_boot", 0L)
+        set(value) = sp.edit { putLong("last_boot", value) }
+
+    /** When the sleep timer turns the TV off (wall clock), or 0. */
+    var sleepAt: Long
+        get() = sp.getLong("sleep_at", 0L)
+        set(value) = sp.edit { putLong("sleep_at", value) }
+
+    /** The TV has allowed Froyer's debugging key before, so using it shows no prompt. */
+    var adbTrusted: Boolean
+        get() = sp.getBoolean("adb_trusted", false)
+        set(value) = sp.edit { putBoolean("adb_trusted", value) }
 }

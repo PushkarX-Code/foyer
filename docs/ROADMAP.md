@@ -17,20 +17,20 @@ comparison) or **Not possible** (no app on Android TV is allowed to do it).
 | Press a title, open it in the right app | Google, Fire, Apple | Planned (exact-title links) |
 | Watchlist | Google, Apple ("Up Next") | Done (My list, on the TV only) |
 | Continue watching from other apps | Google, Apple, Fire | Done where the TV allows it; most TVs keep it for their own home |
-| **Top Shelf**: focusing an app shows that service's titles in the hero | Apple | New |
-| **Recent apps** row and app switcher | Apple (double-press Home) | New (needs the TV's usage-access permission) |
+| **Top Shelf**: focusing an app shows that service's titles in the hero | Apple | Done |
+| **Recent apps** row | Apple (double-press Home) | Done (apps opened from Froyer; the TV's own history too when allowed) |
 | **Recommendations from what you save and open**, computed on the TV | Google, Fire | New (on-device only, no tracking) |
-| Games row | Apple, Google | New (apps flagged as games) |
-| Inputs (HDMI, AV) on Home | PatchWall, Projectivy | Planned |
-| Arrange, pin and group apps; custom rows | Projectivy | Planned |
+| Games row | Apple, Google | Done |
+| Inputs (HDMI, AV) on Home | PatchWall, Projectivy | Done |
+| Arrange, pin and group apps; custom rows | Projectivy | Done (hold OK on an app) |
 | Hide apps | Projectivy | Done |
 | Rename apps, custom icons | Projectivy | Planned (nice extra) |
 
 ### Search and voice
 | Feature | Seen on | Froyer |
 |---|---|---|
-| Search across films, shows, apps and channels | All | Planned (Froyer's own search) |
-| Voice search from the remote's mic button | All | Planned: mic opens Froyer search already listening, using the TV's Google speech recognition; a mic icon in search where the remote sends the button straight to the assistant |
+| Search across films, shows, apps and channels | All | Done (channels with the Live tab) |
+| Voice search from the remote's mic button | All | Done: mic opens Froyer search already listening, using the TV's Google speech recognition; a mic icon in search where the remote sends the button straight to the assistant |
 | AI assistant (Gemini, Siri, Alexa+) | All | Not possible to replace; the TV's own assistant keeps working |
 
 ### Live TV
@@ -60,13 +60,13 @@ comparison) or **Not possible** (no app on Android TV is allowed to do it).
 ### Quick controls and system
 | Feature | Seen on | Froyer |
 |---|---|---|
-| Quick panel: picture, sound, inputs, Wi-Fi, timer | Google, Apple (Control Center) | Planned |
-| Cast (Chromecast built-in) | Google | Works as before (part of the TV, not the home screen). New: Cast tile with the TV's cast name and a shortcut to cast settings; casting status in TV info |
-| **Sleep timer** | Google, Fire | New |
+| Quick panel: picture, sound, inputs, Wi-Fi, timer | Google, Apple (Control Center) | Done |
+| Cast (Chromecast built-in) | Google | Works as before (part of the TV, not the home screen). Done: Cast tile with the TV's cast name and a shortcut to cast settings; casting status in TV info |
+| **Sleep timer** | Google, Fire | Done (needs the Home button service or Pro mode) |
 | **Data saver** (lighter artwork, no prefetch) | Fire (data monitoring) | New |
 | Full settings links (display, sound, network, remotes, system) | All | Done |
-| HDMI input switching | PatchWall, Projectivy | Done (Settings); planned on Home |
-| Start on a chosen app or input | Projectivy | Planned |
+| HDMI input switching | PatchWall, Projectivy | Done (Settings, Home, Quick settings) |
+| Start on a chosen app or input | Projectivy | Done |
 | Speed test, device info, storage | Fire, Projectivy | Planned (TV info) |
 | USB drive pop-up and Files | PatchWall, Fire | Planned |
 | App manager and debloat | Projectivy, cleanyourtv | Planned |
@@ -76,8 +76,8 @@ comparison) or **Not possible** (no app on Android TV is allowed to do it).
 | Backup and restore | Projectivy | Planned |
 | In-app updates | Projectivy | Done |
 | Default home with no computer | Projectivy | Done (Home button service, Pro mode with safety checks) |
-| Crash safety net | (none) | Planned |
-| Remote safety list and compatibility report | (none) | Planned |
+| Crash safety net | (none) | Done |
+| Remote safety list and compatibility report | (none) | Done |
 | Remap remote buttons (PatchWall, Netflix keys) | Projectivy | Planned (nice extra) |
 
 ### Accessibility and language
@@ -96,10 +96,10 @@ Netflix or Prime. The TV's own versions of these keep working alongside Froyer.
 
 ## Build order
 
-1. **Safety and reach** (about 3 days): crash safety net, Froyer's own search with
+1. **Safety and reach** (done): crash safety net, Froyer's own search with
    remote voice,
    remote safety list, compatibility report, device details.
-2. **Daily use** (about 4 days): quick panel with sleep timer and Cast tile, inputs on Home and
+2. **Daily use** (done): quick panel with sleep timer and Cast tile, inputs on Home and
    start-up choice, arrange apps and custom rows, recent apps row, Top Shelf,
    games row.
 3. **Screensaver** (about 2 days): nature, space, films, your photos, clock only,

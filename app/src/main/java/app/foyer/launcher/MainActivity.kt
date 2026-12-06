@@ -7,6 +7,12 @@ import android.content.IntentFilter
 import android.os.Bundle
 import androidx.compose.runtime.CompositionLocalProvider
 import app.foyer.launcher.ui.LocalTopNotice
+import app.foyer.launcher.ui.LocalQuickPanel
+import app.foyer.launcher.ui.QuickEntry
+import app.foyer.launcher.ui.AppMenu
+import app.foyer.launcher.ui.AppMenuActions
+import app.foyer.launcher.ui.QuickSettings
+import app.foyer.launcher.system.Startup
 import app.foyer.launcher.ui.OnboardingScreen
 import app.foyer.launcher.ui.SafeModeScreen
 import app.foyer.launcher.ui.SearchScreen
@@ -55,10 +61,17 @@ class MainActivity : ComponentActivity() {
             return
         }
 
-        // A home screen never closes on Back; Back returns to Home from other screens.
+        // A home screen never closes on Back. Back closes a panel, ends a move, or returns to Home.
         onBackPressedDispatcher.addCallback(this) {
-            if (!vm.showOnboarding && vm.screen != Screen.HOME) vm.screen = Screen.HOME
+            when {
+                vm.showOnboarding -> Unit
+                vm.quickOpen -> vm.closeQuick()
+                vm.menuApp != null -> vm.closeAppMenu()
+                vm.movingPkg != null -> vm.endMove()
+                vm.screen != Screen.HOME -> vm.screen = Screen.HOME
+            }
         }
+        if (intent?.hasCategory(Intent.CATEGORY_HOME) == true) openStartTarget()
 
         setContent {
             val profile = app.profile ?: return@setContent
@@ -72,7 +85,10 @@ class MainActivity : ComponentActivity() {
                     OnboardingScreen(vm)
                     return@FroyerTheme
                 }
-                CompositionLocalProvider(LocalTopNotice provides notice) {
+                CompositionLocalProvider(
+                    LocalTopNotice provides notice,
+                    LocalQuickPanel provides QuickEntry({ vm.quickOpen = true }, vm.quickClosed),
+                ) {
                 when (vm.screen) {
                     Screen.HOME -> HomeScreen(vm, profile, loader)
                     Screen.MOVIES -> BrowseScreen(vm, "movie", profile, loader)
@@ -82,6 +98,17 @@ class MainActivity : ComponentActivity() {
                     Screen.SETTINGS -> SettingsScreen(vm, profile)
                     Screen.SEARCH -> SearchScreen(vm, profile, loader)
                 }
+                vm.menuApp?.let { app ->
+                    AppMenu(app, vm.appRows, vm.menuCanMove, object : AppMenuActions {
+                        override fun move() = vm.startMove()
+                        override fun toFront() = vm.moveToFront()
+                        override fun toggleRow(name: String) = vm.toggleInRow(name)
+                        override fun hide() = vm.hideMenuApp()
+                        override fun info() = vm.menuAppInfo()
+                        override fun uninstall() = vm.uninstallMenuApp()
+                    })
+                }
+                if (vm.quickOpen) QuickSettings(vm)
                 }
             }
         }
@@ -89,13 +116,30 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (!safe && intent.hasCategory(Intent.CATEGORY_HOME)) vm.onHomePressed()
+        if (!safe && intent.hasCategory(Intent.CATEGORY_HOME)) {
+            vm.closeQuick()
+            vm.closeAppMenu()
+            vm.endMove()
+            vm.onHomePressed()
+            openStartTarget()
+        }
+    }
+
+    /** First Home after the TV starts or wakes: open the chosen app or input instead, once. */
+    private fun openStartTarget() {
+        if (safe || vm.showOnboarding) return
+        if (Startup.shouldOpen(app.prefs)) Startup.open(this, vm.startTarget)
     }
 
     /** The remote's mic or search button: open Froyer search, already listening. */
     override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean {
         if (!safe && keyCode == android.view.KeyEvent.KEYCODE_SEARCH) {
             vm.openSearch(voice = true)
+            return true
+        }
+        // The remote's menu (or settings, where the TV passes it on) key toggles Quick settings.
+        if (!safe && !vm.showOnboarding && keyCode == android.view.KeyEvent.KEYCODE_MENU) {
+            if (vm.quickOpen) vm.closeQuick() else { vm.closeAppMenu(); vm.quickOpen = true }
             return true
         }
         return super.onKeyDown(keyCode, event)

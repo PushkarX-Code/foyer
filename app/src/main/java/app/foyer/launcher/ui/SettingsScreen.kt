@@ -52,9 +52,12 @@ import app.foyer.launcher.system.Release
 import app.foyer.launcher.system.SystemLink
 import app.foyer.launcher.system.SystemSettings
 import app.foyer.launcher.system.TvInput
+import app.foyer.launcher.system.StartTarget
+import app.foyer.launcher.data.AppRow
 
 enum class SettingsSection(val label: String) {
     HOME("Home screen"),
+    STARTUP("Start-up"),
     APPS("Apps"),
     CONTENT("Movies and shows"),
     INPUTS("Inputs"),
@@ -100,6 +103,15 @@ data class SettingsModel(
     val report: String = "",
     val reportUrl: String = "",
     val safetyOff: Map<String, String> = emptyMap(),
+    val showInputsOnHome: Boolean = true,
+    val showRecentOnHome: Boolean = true,
+    val showGamesOnHome: Boolean = true,
+    val topShelf: Boolean = true,
+    val startTarget: StartTarget = StartTarget.Home,
+    val usageAccess: Boolean = false,
+    val usageMessage: String? = null,
+    val rows: List<AppRow> = emptyList(),
+    val customOrder: Boolean = false,
 )
 
 /** What Settings can do. Defaults do nothing, so tests only override what they need. */
@@ -124,6 +136,14 @@ interface SettingsActions {
     fun clearCaches() {}
     fun navigate(screen: Screen) {}
     fun search() {}
+    fun setShowInputs(on: Boolean) {}
+    fun setShowRecent(on: Boolean) {}
+    fun setShowGames(on: Boolean) {}
+    fun setTopShelf(on: Boolean) {}
+    fun setStartTarget(target: StartTarget) {}
+    fun allowUsageAccess() {}
+    fun deleteRow(name: String) {}
+    fun resetOrder() {}
 }
 
 /** Countries offered for streaming availability; the TV's own setting is "Auto". */
@@ -180,6 +200,15 @@ fun SettingsScreen(vm: HomeViewModel, profile: DeviceProfile) {
         report = report,
         reportUrl = remember(report) { CompatReport.issueUrl(report, android.os.Build.MODEL) },
         safetyOff = vm.safetyOff,
+        showInputsOnHome = vm.showInputsOnHome,
+        showRecentOnHome = vm.showRecentOnHome,
+        showGamesOnHome = vm.showGamesOnHome,
+        topShelf = vm.topShelf,
+        startTarget = vm.startTarget,
+        usageAccess = vm.usageAccess,
+        usageMessage = vm.usageMessage,
+        rows = vm.appRows,
+        customOrder = vm.appOrder.isNotEmpty(),
     )
     val actions = remember(vm) {
         object : SettingsActions {
@@ -203,6 +232,14 @@ fun SettingsScreen(vm: HomeViewModel, profile: DeviceProfile) {
             override fun clearCaches() = vm.clearCaches()
             override fun navigate(screen: Screen) { vm.screen = screen }
             override fun search() { vm.openSearch(voice = false) }
+            override fun setShowInputs(on: Boolean) = vm.changeShowInputsOnHome(on)
+            override fun setShowRecent(on: Boolean) = vm.changeShowRecentOnHome(on)
+            override fun setShowGames(on: Boolean) = vm.changeShowGamesOnHome(on)
+            override fun setTopShelf(on: Boolean) = vm.changeTopShelf(on)
+            override fun setStartTarget(target: StartTarget) = vm.changeStartTarget(target)
+            override fun allowUsageAccess() = vm.allowUsageAccess()
+            override fun deleteRow(name: String) = vm.deleteRow(name)
+            override fun resetOrder() = vm.resetOrder()
         }
     }
     SettingsContent(model, actions, tabs = if (vm.hasArtwork) AllTabs else AppsOnlyTabs, initialSection = vm.settingsSection)
@@ -271,6 +308,7 @@ private fun RailItem(label: String, selected: Boolean, onFocus: () -> Unit, modi
 private fun SectionBody(section: SettingsSection, m: SettingsModel, a: SettingsActions) {
     when (section) {
         SettingsSection.HOME -> HomeSection(m, a)
+        SettingsSection.STARTUP -> StartupSection(m, a)
         SettingsSection.APPS -> AppsSection(m, a)
         SettingsSection.CONTENT -> ContentSection(m, a)
         SettingsSection.INPUTS -> InputsSection(m, a)
@@ -326,8 +364,39 @@ private fun HomeSection(m: SettingsModel, a: SettingsActions) {
     if (m.hasArtwork) {
         ToggleRow("Films and series", m.showTitlesOnHome, a::setShowTitles,
             subtitle = "The full-screen preview and the Popular to stream row. Off shows your apps as a grid.")
+        if (m.showTitlesOnHome) {
+            ToggleRow("Top Shelf", m.topShelf, a::setTopShelf,
+                subtitle = "Moving to Netflix, Prime Video or another service shows what's popular on it in the preview.")
+        }
     }
-    ToggleRow("Apps row", m.showAppsOnHome, a::setShowApps, subtitle = "Your apps under the films and series.")
+    ToggleRow("Apps row", m.showAppsOnHome, a::setShowApps, subtitle = "Your apps under the preview. Hold OK on an app to move it.")
+    ToggleRow("Recently used", m.showRecentOnHome, a::setShowRecent, subtitle = "The apps you opened last. Kept on this TV only.")
+    if (m.showRecentOnHome && !m.usageAccess) {
+        SettingRow("Include apps opened outside Froyer", a::allowUsageAccess, enabled = !m.proBusy,
+            subtitle = "Lets Froyer read the TV's own list of recently used apps. Without it, Recently used shows apps you open from Froyer.")
+    }
+    m.usageMessage?.let { Note(it) }
+    if (m.inputs.isNotEmpty()) {
+        ToggleRow("Inputs", m.showInputsOnHome, a::setShowInputs, subtitle = m.inputs.joinToString { it.label })
+    }
+    ToggleRow("Games", m.showGamesOnHome, a::setShowGames, subtitle = "A row of the games installed on this TV, when there are any.")
+}
+
+@Composable
+private fun StartupSection(m: SettingsModel, a: SettingsActions) {
+    Note("What the TV shows when it turns on or wakes from standby.")
+    OptionRow("Froyer Home", m.startTarget == StartTarget.Home, { a.setStartTarget(StartTarget.Home) })
+    if (m.inputs.isNotEmpty()) {
+        SectionLabel("An input")
+        m.inputs.forEach { i -> OptionRow(i.label, m.startTarget == StartTarget.Input(i.id), { a.setStartTarget(StartTarget.Input(i.id)) }) }
+    }
+    SectionLabel("An app")
+    m.apps.filter { it.pkg !in m.hiddenApps }.forEach { app ->
+        OptionRow(app.label, m.startTarget == StartTarget.App(app.pkg), { a.setStartTarget(StartTarget.App(app.pkg)) })
+    }
+    if (m.homeMode == HomeMode.NONE) {
+        Note("This works once Froyer is set up as the home screen (Home screen, above).")
+    }
 }
 
 @Composable
@@ -335,6 +404,12 @@ private fun AppsSection(m: SettingsModel, a: SettingsActions) {
     Note("Choose which apps appear on Home and in Apps. Hidden apps stay installed.")
     m.apps.forEach { app ->
         ToggleRow(app.label, app.pkg !in m.hiddenApps, { show -> a.setAppHidden(app.pkg, !show) })
+    }
+    SectionLabel("Order and rows")
+    Note("Hold OK on any app on Home or in Apps to move it, add it to a row, hide it or uninstall it.")
+    if (m.customOrder) SettingRow("Reset app order", a::resetOrder, subtitle = "Streaming services first, then A to Z.")
+    m.rows.forEach { r ->
+        SettingRow("Delete row: ${r.name}", { a.deleteRow(r.name) }, subtitle = "${r.pkgs.size} ${if (r.pkgs.size == 1) "app" else "apps"}. The apps stay installed.")
     }
     SectionLabel("Manage")
     SettingRow("Uninstall, storage and permissions", a::openAppSettings, subtitle = "Opens the TV's app settings.")

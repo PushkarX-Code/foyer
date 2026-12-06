@@ -2,6 +2,7 @@ package app.foyer.launcher.data
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
@@ -11,7 +12,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
 
 /** An installed TV app. [art] is its 16:9 TV banner, or its icon when it has none. */
-class TvApp(val pkg: String, val label: String, val art: ImageBitmap, val isBanner: Boolean)
+class TvApp(val pkg: String, val label: String, val art: ImageBitmap, val isBanner: Boolean, val isGame: Boolean = false)
 
 object Apps {
 
@@ -26,15 +27,28 @@ object Apps {
             if (pkg == context.packageName || !seen.add(pkg)) continue
             val label = ri.loadLabel(pm).toString()
             val banner: Drawable? = ri.activityInfo.loadBanner(pm) ?: ri.activityInfo.applicationInfo.loadBanner(pm)
+            val game = isGame(ri.activityInfo.applicationInfo)
             val app = if (banner != null) {
-                TvApp(pkg, label, banner.toBitmap(320, 180, Bitmap.Config.ARGB_8888).asImageBitmap(), true)
+                TvApp(pkg, label, banner.toBitmap(320, 180, Bitmap.Config.ARGB_8888).asImageBitmap(), true, game)
             } else {
-                TvApp(pkg, label, ri.loadIcon(pm).toBitmap(128, 128, Bitmap.Config.ARGB_8888).asImageBitmap(), false)
+                TvApp(pkg, label, ri.loadIcon(pm).toBitmap(128, 128, Bitmap.Config.ARGB_8888).asImageBitmap(), false, game)
             }
             out += app
         }
         return out.sortedWith(compareBy<TvApp> { Services.rank(it.pkg) }.thenBy { it.label.lowercase() })
     }
+
+    @Suppress("DEPRECATION")
+    private fun isGame(ai: ApplicationInfo): Boolean =
+        ai.category == ApplicationInfo.CATEGORY_GAME || ai.flags and ApplicationInfo.FLAG_IS_GAME != 0
+
+    /** The TV's settings page for one app: storage, permissions, force stop. */
+    fun openInfo(context: Context, pkg: String): Boolean =
+        start(context, Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$pkg")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+
+    /** Asks the TV to uninstall [pkg]; the TV shows its own confirmation. */
+    fun uninstall(context: Context, pkg: String): Boolean =
+        start(context, Intent(Intent.ACTION_DELETE, Uri.parse("package:$pkg")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 
     fun isInstalled(context: Context, pkg: String): Boolean = try {
         context.packageManager.getPackageInfo(pkg, 0); true

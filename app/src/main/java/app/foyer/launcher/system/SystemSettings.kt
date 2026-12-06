@@ -52,6 +52,30 @@ object SystemSettings {
         s("All TV settings", "Everything in the TV's Settings app", Settings.ACTION_SETTINGS),
     )
 
+    /** Where this TV keeps its cast name and Chromecast built-in settings. */
+    val cast = listOf(
+        s("Cast", "Chromecast built-in and the name phones see", "android.settings.CAST_SETTINGS"),
+        s("Device name", "The name phones see when casting", Settings.ACTION_DEVICE_INFO_SETTINGS),
+    )
+
+    /** The name phones see for this TV when casting. */
+    fun castName(context: Context): String =
+        runCatching { Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME) }.getOrNull()
+            ?.takeIf { it.isNotBlank() } ?: android.os.Build.MODEL
+
+    enum class Net { WIFI, ETHERNET, OFFLINE }
+
+    fun network(context: Context): Net {
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager ?: return Net.OFFLINE
+        val caps = runCatching { cm.getNetworkCapabilities(cm.activeNetwork) }.getOrNull() ?: return Net.OFFLINE
+        return when {
+            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET) -> Net.ETHERNET
+            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) -> Net.WIFI
+            caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) -> Net.WIFI
+            else -> Net.OFFLINE
+        }
+    }
+
     /** Only the links this TV can open. */
     fun available(context: Context, links: List<SystemLink>) =
         links.filter { it.intent.resolveActivity(context.packageManager) != null }

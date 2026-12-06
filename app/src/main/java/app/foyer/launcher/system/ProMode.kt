@@ -80,11 +80,25 @@ object ProMode {
         Outcome.Done(back)
     }
 
+    /** Lets Froyer read which apps were used recently, on TVs that hide that setting. */
+    suspend fun grantUsageAccess(context: Context): Outcome = withAdb(context) { adb ->
+        val r = adb.shell("appops set ${context.packageName} GET_USAGE_STATS allow")
+        if (Usage.granted(context)) Outcome.Done(emptyList())
+        else Outcome.Failed(Problem.REFUSED, r.allOutput)
+    }
+
+    /** Sends the remote's sleep key. Only used once the TV already trusts Froyer's key. */
+    suspend fun sleep(context: Context): Outcome = withAdb(context) { adb ->
+        adb.shell("input keyevent KEYCODE_SLEEP")
+        Outcome.Done(emptyList())
+    }
+
     private suspend fun withAdb(context: Context, block: (Dadb) -> Outcome): Outcome = withContext(Dispatchers.IO) {
         try {
             // The TV shows "Allow debugging?" on first use; give the user a minute to answer.
             Dadb.create("127.0.0.1", 5555, keyPair(context), 3_000, 60_000).use { adb ->
                 adb.shell("echo ok")
+                Prefs(context).adbTrusted = true
                 block(adb)
             }
         } catch (e: ConnectException) {

@@ -27,7 +27,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import android.view.KeyEvent as AndroidKeyEvent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -104,10 +109,10 @@ fun PillButton(
 }
 
 @Composable
-fun RoundIconButton(icon: ImageVector, label: String, onClick: () -> Unit, size: Dp = 28.dp) {
+fun RoundIconButton(icon: ImageVector, label: String, onClick: () -> Unit, size: Dp = 28.dp, modifier: Modifier = Modifier) {
     Surface(
         onClick = onClick,
-        modifier = Modifier.size(size),
+        modifier = modifier.size(size),
         shape = ClickableSurfaceDefaults.shape(CircleShape),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = Color.Transparent,
@@ -138,6 +143,9 @@ fun Clock() {
 
 @Composable
 fun TopBar(current: Screen, onNavigate: (Screen) -> Unit, onSearch: () -> Unit, tabs: List<Screen> = AllTabs) {
+    val quick = LocalQuickPanel.current
+    val quickFocus = remember { FocusRequester() }
+    LaunchedEffect(quick?.returnFocus) { if ((quick?.returnFocus ?: 0) > 0) quickFocus.requestFocusWhenReady() }
     Row(
         Modifier.fillMaxWidth().padding(start = 44.dp, end = 44.dp, top = 22.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -159,6 +167,7 @@ fun TopBar(current: Screen, onNavigate: (Screen) -> Unit, onSearch: () -> Unit, 
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 RoundIconButton(Icons.Search, "Search", onSearch)
+                if (quick != null) RoundIconButton(Icons.Quick, "Quick settings", quick.open, modifier = Modifier.focusRequester(quickFocus))
                 RoundIconButton(Icons.Settings, "Settings", { onNavigate(Screen.SETTINGS) })
                 Box(Modifier.padding(start = 6.dp).width(1.dp).height(14.dp).background(Palette.Stroke))
                 Spacer(Modifier.width(6.dp))
@@ -184,16 +193,43 @@ private fun focusBorder(shape: Shape) = ClickableSurfaceDefaults.border(
     focusedBorder = Border(BorderStroke(2.dp, Color.White), shape = shape),
 )
 
+/** Opens Quick settings from the top bar; [returnFocus] changes when focus should come back to its button. */
+data class QuickEntry(val open: () -> Unit, val returnFocus: Int = 0)
+
+val LocalQuickPanel = compositionLocalOf<QuickEntry?> { null }
+
+/**
+ * An app's banner. Long-press OK opens its menu. While [moving], left and right (and up and
+ * down in a grid of [columns]) move it, and OK puts it down.
+ */
 @Composable
-fun AppTile(app: TvApp, profile: DeviceProfile, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun AppTile(
+    app: TvApp,
+    profile: DeviceProfile,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
+    onFocus: (() -> Unit)? = null,
+    moving: Boolean = false,
+    columns: Int = 1,
+    onMove: (Int) -> Unit = {},
+    onDrop: () -> Unit = {},
+) {
     val shape = RoundedCornerShape(10.dp)
     Surface(
         onClick = onClick,
-        modifier = modifier.size(width = 160.dp, height = 90.dp),
+        onLongClick = onLongClick,
+        modifier = modifier
+            .size(width = 160.dp, height = 90.dp)
+            .then(if (onFocus != null) Modifier.onFocusGained(onFocus) else Modifier)
+            .moveKeys(moving, columns, onMove, onDrop),
         shape = ClickableSurfaceDefaults.shape(shape),
         colors = ClickableSurfaceDefaults.colors(containerColor = Color(0xFF1A1C22), focusedContainerColor = Color(0xFF24272F)),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = profile.focusScale),
-        border = focusBorder(shape),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = if (moving) profile.focusScale + 0.04f else profile.focusScale),
+        border = if (moving) ClickableSurfaceDefaults.border(
+            border = Border(BorderStroke(2.dp, Palette.Accent), shape = shape),
+            focusedBorder = Border(BorderStroke(2.dp, Palette.Accent), shape = shape),
+        ) else focusBorder(shape),
     ) {
         if (app.isBanner) {
             Image(app.art, app.label, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -203,6 +239,49 @@ fun AppTile(app: TvApp, profile: DeviceProfile, onClick: () -> Unit, modifier: M
                 Spacer(Modifier.height(6.dp))
                 Text(app.label, fontSize = 10.sp, color = Palette.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 8.dp))
             }
+        }
+        if (moving) {
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
+                Icon(Icons.Arrows, contentDescription = "Moving ${app.label}", modifier = Modifier.size(26.dp), tint = Color.White)
+            }
+        }
+    }
+}
+
+/** While active, the D-pad moves the item instead of focus, and OK drops it. */
+fun Modifier.moveKeys(active: Boolean, columns: Int, onMove: (Int) -> Unit, onDrop: () -> Unit): Modifier =
+    if (!active) this else onPreviewKeyEvent { e ->
+        val k = e.nativeKeyEvent
+        val down = k.action == AndroidKeyEvent.ACTION_DOWN
+        when (k.keyCode) {
+            AndroidKeyEvent.KEYCODE_DPAD_LEFT -> { if (down) onMove(-1); true }
+            AndroidKeyEvent.KEYCODE_DPAD_RIGHT -> { if (down) onMove(1); true }
+            AndroidKeyEvent.KEYCODE_DPAD_UP -> { if (down && columns > 1) onMove(-columns); true }
+            AndroidKeyEvent.KEYCODE_DPAD_DOWN -> { if (down && columns > 1) onMove(columns); true }
+            AndroidKeyEvent.KEYCODE_DPAD_CENTER, AndroidKeyEvent.KEYCODE_ENTER, AndroidKeyEvent.KEYCODE_NUMPAD_ENTER -> {
+                if (!down) onDrop(); true
+            }
+            else -> false
+        }
+    }
+
+/** An HDMI or other input, on Home next to the apps. */
+@Composable
+fun InputTile(label: String, profile: DeviceProfile, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(10.dp)
+    Surface(
+        onClick = onClick,
+        modifier = modifier.size(width = 160.dp, height = 90.dp),
+        shape = ClickableSurfaceDefaults.shape(shape),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = Color(0xFF1A1C22), contentColor = Color.White,
+            focusedContainerColor = Color.White, focusedContentColor = Color(0xFF111111),
+        ),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = profile.focusScale),
+    ) {
+        Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            Icon(Icons.Input, contentDescription = null, modifier = Modifier.size(22.dp))
+            Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

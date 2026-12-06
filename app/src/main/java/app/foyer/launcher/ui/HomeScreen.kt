@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -58,6 +59,7 @@ import app.foyer.launcher.data.WatchNextResult
 import app.foyer.launcher.data.WatchNextAccess
 import app.foyer.launcher.data.WatchNextItem
 import app.foyer.launcher.perf.DeviceProfile
+import app.foyer.launcher.system.TvInput
 import coil3.ImageLoader
 import coil3.compose.AsyncImage
 import coil3.memory.MemoryCache
@@ -66,7 +68,6 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun HomeScreen(vm: HomeViewModel, profile: DeviceProfile, loader: ImageLoader) {
-    val ctx = LocalContext.current
     HomeContent(
         state = HomeState(
             apps = vm.apps,
@@ -79,6 +80,13 @@ fun HomeScreen(vm: HomeViewModel, profile: DeviceProfile, loader: ImageLoader) {
             tabs = if (vm.hasArtwork) AllTabs else AppsOnlyTabs,
             showTitles = vm.showTitlesOnHome,
             showApps = vm.showAppsOnHome,
+            inputs = if (vm.showInputsOnHome) vm.inputs else emptyList(),
+            recents = if (vm.showRecentOnHome) vm.recents else emptyList(),
+            rows = vm.appRows.map { it.name to vm.rowApps(it) }.filter { it.second.isNotEmpty() },
+            games = if (vm.showGamesOnHome) vm.apps.filter { it.isGame } else emptyList(),
+            movingPkg = vm.movingPkg,
+            focusPkg = vm.focusPkg,
+            focusTick = vm.focusTick,
         ),
         onToggleList = vm::toggleMyList,
         profile = profile,
@@ -87,8 +95,14 @@ fun HomeScreen(vm: HomeViewModel, profile: DeviceProfile, loader: ImageLoader) {
         onPreview = vm::preview,
         onPerform = vm::perform,
         onNavigate = { vm.screen = it },
-        onLaunchApp = { Apps.launch(ctx, it) },
+        onLaunchApp = vm::launchApp,
         onSearch = { vm.openSearch(voice = false) },
+        onAppFocus = vm::previewApp,
+        onAppMenu = vm::openAppMenu,
+        onMove = vm::moveBy,
+        onDrop = vm::endMove,
+        onInput = vm::openInput,
+        onFocusDone = vm::consumeFocus,
     )
 }
 
@@ -105,6 +119,14 @@ data class HomeState(
     val tabs: List<Screen> = AllTabs,
     val showTitles: Boolean = true,
     val showApps: Boolean = true,
+    val inputs: List<TvInput> = emptyList(),
+    val recents: List<TvApp> = emptyList(),
+    /** The user's own rows: name and apps. */
+    val rows: List<Pair<String, List<TvApp>>> = emptyList(),
+    val games: List<TvApp> = emptyList(),
+    val movingPkg: String? = null,
+    val focusPkg: String? = null,
+    val focusTick: Int = 0,
 )
 
 @Composable
@@ -119,6 +141,12 @@ fun HomeContent(
     onLaunchApp: (String) -> Unit,
     onSearch: () -> Unit,
     onToggleList: (Title) -> Unit = {},
+    onAppFocus: (String) -> Unit = {},
+    onAppMenu: (TvApp, Boolean) -> Unit = { _, _ -> },
+    onMove: (Int) -> Unit = {},
+    onDrop: () -> Unit = {},
+    onInput: (TvInput) -> Unit = {},
+    onFocusDone: () -> Unit = {},
 ) {
     val scroll = rememberScrollState()
     val scope = rememberCoroutineScope()
@@ -152,14 +180,35 @@ fun HomeContent(
                     inList = state.myList.any { it.id == hero.id && it.type == hero.type },
                     onToggleList = { onToggleList(hero) },
                 )
-                Spacer(Modifier.height(26.dp))
+                Spacer(Modifier.height(24.dp))
             } else {
                 Spacer(Modifier.height(36.dp))
+            }
+
+            // Apps sit right under the preview, as on Apple TV: focusing a streaming app shows
+            // what's on it up there (Top Shelf).
+            if (showHero) {
+                if (state.showApps) {
+                    RowTitle("Your apps")
+                    AppsRow(state.apps, profile, state, onLaunchApp, onAppFocus, onAppMenu, onMove, onDrop, movable = true, onFocusDone = onFocusDone)
+                    Spacer(Modifier.height(18.dp))
+                }
+            } else {
+                // No artwork (or films switched off): the apps are the home screen, as a grid.
+                RowTitle("Your apps")
+                AppsGrid(state.apps, profile, state, onLaunchApp, onAppMenu, onMove, onDrop, Modifier.padding(horizontal = 48.dp, vertical = 6.dp), primaryFocus, onFocusDone)
+                Spacer(Modifier.height(24.dp))
             }
 
             if (state.watchNext.access == WatchNextAccess.AVAILABLE) {
                 RowTitle("Continue watching")
                 WatchNextRow(state.watchNext.items, profile, loader)
+                Spacer(Modifier.height(18.dp))
+            }
+
+            if (state.recents.size >= 2) {
+                RowTitle("Recently used")
+                AppsRow(state.recents, profile, state, onLaunchApp, onAppFocus, onAppMenu, onMove, onDrop, movable = false, keyPrefix = "r")
                 Spacer(Modifier.height(18.dp))
             }
 
@@ -182,40 +231,127 @@ fun HomeContent(
                 Spacer(Modifier.height(18.dp))
             }
 
-            if (showHero && !state.showApps) {
-                // Apps row switched off in Settings.
-            } else if (showHero) {
-                RowTitle("Your apps")
+            if (state.inputs.isNotEmpty()) {
+                RowTitle("Inputs")
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 48.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    itemsIndexed(state.apps, key = { _, a -> a.pkg }) { _, app ->
-                        AppTile(app = app, profile = profile, onClick = { onLaunchApp(app.pkg) })
-                    }
+                    itemsIndexed(state.inputs, key = { _, i -> i.id }) { _, i -> InputTile(i.label, profile, { onInput(i) }) }
                 }
-            } else {
-                // No artwork (or films switched off): the apps are the home screen, as a grid.
-                RowTitle("Your apps")
-                Column(
-                    Modifier.padding(horizontal = 48.dp, vertical = 6.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    state.apps.chunked(5).forEachIndexed { r, row ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            row.forEachIndexed { c, app ->
-                                AppTile(
-                                    app = app,
-                                    profile = profile,
-                                    onClick = { onLaunchApp(app.pkg) },
-                                    modifier = if (r == 0 && c == 0) Modifier.focusRequester(primaryFocus) else Modifier,
-                                )
-                            }
-                        }
-                    }
+                Spacer(Modifier.height(18.dp))
+            }
+
+            state.rows.forEach { (name, apps) ->
+                RowTitle(name)
+                AppsRow(apps, profile, state, onLaunchApp, onAppFocus, onAppMenu, onMove, onDrop, movable = false, keyPrefix = "row:$name")
+                Spacer(Modifier.height(18.dp))
+            }
+
+            if (state.games.isNotEmpty()) {
+                RowTitle("Games")
+                AppsRow(state.games, profile, state, onLaunchApp, onAppFocus, onAppMenu, onMove, onDrop, movable = false, keyPrefix = "g")
+                Spacer(Modifier.height(18.dp))
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+    }
+}
+
+/**
+ * A row of apps. Only the main row is [movable]: there the menu offers Move, and focus returns
+ * to the app after its menu closes or while it's being moved.
+ */
+@Composable
+private fun AppsRow(
+    apps: List<TvApp>,
+    profile: DeviceProfile,
+    state: HomeState,
+    onLaunchApp: (String) -> Unit,
+    onAppFocus: (String) -> Unit,
+    onAppMenu: (TvApp, Boolean) -> Unit,
+    onMove: (Int) -> Unit,
+    onDrop: () -> Unit,
+    movable: Boolean,
+    keyPrefix: String = "",
+    onFocusDone: () -> Unit = {},
+) {
+    val list = rememberLazyListState()
+    val requesters = remember { HashMap<String, FocusRequester>() }
+    if (movable) {
+        LaunchedEffect(state.focusTick) {
+            val pkg = state.focusPkg ?: return@LaunchedEffect
+            val i = apps.indexOfFirst { it.pkg == pkg }
+            if (i < 0) return@LaunchedEffect
+            if (list.layoutInfo.visibleItemsInfo.none { it.index == i }) list.scrollToItem(i)
+            requesters[pkg]?.requestFocusWhenReady()
+            onFocusDone()
+        }
+        // Keep the app being moved in view.
+        LaunchedEffect(apps.map { it.pkg }) {
+            val i = apps.indexOfFirst { it.pkg == state.movingPkg }
+            if (i >= 0 && list.layoutInfo.visibleItemsInfo.none { it.index == i && it.offset >= 0 }) list.animateScrollToItem((i - 2).coerceAtLeast(0))
+        }
+    }
+    LazyRow(
+        state = list,
+        contentPadding = PaddingValues(horizontal = 48.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        itemsIndexed(apps, key = { _, a -> keyPrefix + a.pkg }) { _, app ->
+            val requester = if (movable) requesters.getOrPut(app.pkg) { FocusRequester() } else null
+            AppTile(
+                app = app,
+                profile = profile,
+                onClick = { onLaunchApp(app.pkg) },
+                onLongClick = { onAppMenu(app, movable) },
+                onFocus = { onAppFocus(app.pkg) },
+                moving = movable && state.movingPkg == app.pkg,
+                onMove = onMove,
+                onDrop = onDrop,
+                modifier = if (requester != null) Modifier.focusRequester(requester) else Modifier,
+            )
+        }
+    }
+}
+
+/** All apps as a grid of five; used on Home without artwork. */
+@Composable
+private fun AppsGrid(
+    apps: List<TvApp>,
+    profile: DeviceProfile,
+    state: HomeState,
+    onLaunchApp: (String) -> Unit,
+    onAppMenu: (TvApp, Boolean) -> Unit,
+    onMove: (Int) -> Unit,
+    onDrop: () -> Unit,
+    modifier: Modifier,
+    primaryFocus: FocusRequester,
+    onFocusDone: () -> Unit,
+) {
+    val requesters = remember { HashMap<String, FocusRequester>() }
+    LaunchedEffect(state.focusTick) {
+        state.focusPkg?.let { requesters[it]?.requestFocusWhenReady(); onFocusDone() }
+    }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        apps.chunked(5).forEachIndexed { r, row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                row.forEachIndexed { c, app ->
+                    val requester = requesters.getOrPut(app.pkg) { FocusRequester() }
+                    AppTile(
+                        app = app,
+                        profile = profile,
+                        onClick = { onLaunchApp(app.pkg) },
+                        onLongClick = { onAppMenu(app, true) },
+                        moving = state.movingPkg == app.pkg,
+                        columns = 5,
+                        onMove = onMove,
+                        onDrop = onDrop,
+                        modifier = Modifier.focusRequester(requester)
+                            .then(if (r == 0 && c == 0) Modifier.focusRequester(primaryFocus) else Modifier),
+                    )
                 }
             }
-            Spacer(Modifier.height(30.dp))
         }
     }
 }

@@ -89,8 +89,8 @@ fun ToggleRow(title: String, checked: Boolean, onToggle: (Boolean) -> Unit, subt
 
 /** A choice in a list of options; [selected] shows a check. */
 @Composable
-fun OptionRow(title: String, selected: Boolean, onClick: () -> Unit, subtitle: String? = null) {
-    SettingRow(title, onClick, subtitle = subtitle, trailing = {
+fun OptionRow(title: String, selected: Boolean, onClick: () -> Unit, subtitle: String? = null, modifier: Modifier = Modifier) {
+    SettingRow(title, onClick, modifier, subtitle = subtitle, trailing = {
         Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) {
             if (selected) Icon(Icons.Check, contentDescription = "Selected", modifier = Modifier.size(16.dp))
         }

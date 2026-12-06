@@ -25,6 +25,12 @@ class HomeRedirectService : AccessibilityService() {
     override fun onServiceConnected() {
         prefs = Prefs(this)
         refreshHomes()
+        instance = this
+    }
+
+    override fun onDestroy() {
+        if (instance === this) instance = null
+        super.onDestroy()
     }
 
     private fun refreshHomes() {
@@ -61,4 +67,17 @@ class HomeRedirectService : AccessibilityService() {
     }
 
     override fun onInterrupt() = Unit
+
+    companion object {
+        @Volatile private var instance: HomeRedirectService? = null
+
+        val running: Boolean get() = instance != null
+
+        /** Puts the TV to sleep, as the power button does (Android 9 and later). */
+        fun sleep(): Boolean {
+            val s = instance ?: return false
+            if (android.os.Build.VERSION.SDK_INT < 28) return false
+            return runCatching { s.performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN) }.getOrDefault(false)
+        }
+    }
 }

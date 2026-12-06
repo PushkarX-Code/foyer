@@ -87,7 +87,7 @@ fun SearchScreen(vm: HomeViewModel, profile: DeviceProfile, loader: ImageLoader)
         loader = loader,
         onQuery = vm::onQuery,
         onVoice = { runCatching { voice.launch(voiceIntent) } },
-        onLaunchApp = { Apps.launch(ctx, it) },
+        onLaunchApp = vm::launchApp,
         onOpen = vm::open,
         onNavigate = { vm.screen = it },
         tabs = if (vm.hasArtwork) AllTabs else AppsOnlyTabs,

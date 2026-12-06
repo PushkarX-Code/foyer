@@ -121,6 +121,50 @@ class Tmdb(private val token: String, private val http: OkHttpClient, private va
         rows
     }
 
+    /**
+     * TMDB's ids for each streaming service in [region], best match first. Ad tiers and
+     * add-on channels are left out; the TV app opens the main service anyway.
+     */
+    suspend fun providerIds(region: String): Map<String, List<Int>> = withContext(Dispatchers.IO) {
+        val found = LinkedHashMap<String, MutableList<Pair<Int, Int>>>()
+        for (type in listOf("movie", "tv")) {
+            val res = runCatching { get("/watch/providers/$type?watch_region=$region&language=en-US").getJSONArray("results") }.getOrNull() ?: continue
+            for (i in 0 until res.length()) {
+                val o = res.getJSONObject(i)
+                val name = o.optString("provider_name").lowercase()
+                if ("with ads" in name || "channel" in name) continue
+                val service = Services.forProviderName(name) ?: continue
+                val priority = o.optJSONObject("display_priorities")?.optInt(region, -1)?.takeIf { it >= 0 } ?: o.optInt("display_priority", 999)
+                val list = found.getOrPut(service.label) { ArrayList() }
+                if (list.none { it.first == o.getInt("provider_id") }) list += o.getInt("provider_id") to priority
+            }
+        }
+        found.mapValues { (_, ids) -> ids.sortedBy { it.second }.map { it.first } }
+    }
+
+    /** What's popular on one service in [region], films and series alternating. Details load on focus. */
+    suspend fun shelf(providerId: Int, region: String): List<Title> = withContext(Dispatchers.IO) {
+        val q = "watch_region=$region&with_watch_providers=$providerId&with_watch_monetization_types=flatrate&sort_by=popularity.desc&language=en-US"
+        val (movies, shows) = coroutineScope {
+            listOf("movie", "tv").map { type ->
+                async {
+                    runCatching {
+                        val res = get("/discover/$type?$q").getJSONArray("results")
+                        (0 until res.length()).map { res.getJSONObject(it) }
+                            .filter { it.optString("backdrop_path").isNotBlank() }
+                            .map { brief(it, type) }
+                    }.getOrDefault(emptyList())
+                }
+            }.awaitAll()
+        }
+        val mixed = ArrayList<Title>()
+        for (i in 0 until maxOf(movies.size, shows.size)) {
+            shows.getOrNull(i)?.let(mixed::add)
+            movies.getOrNull(i)?.let(mixed::add)
+        }
+        mixed.take(10)
+    }
+
     /** Films and series matching [query], most relevant first. Details load when one is opened. */
     suspend fun search(query: String): List<Title> = withContext(Dispatchers.IO) {
         val q = java.net.URLEncoder.encode(query.trim(), "UTF-8")

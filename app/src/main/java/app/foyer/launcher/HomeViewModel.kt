@@ -6,7 +6,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import app.foyer.launcher.data.AppRow
 import app.foyer.launcher.data.Apps
+import app.foyer.launcher.data.Arrange
 import app.foyer.launcher.data.Row
 import app.foyer.launcher.data.Services
 import app.foyer.launcher.data.Title
@@ -29,6 +31,12 @@ import app.foyer.launcher.system.HomeSetup
 import app.foyer.launcher.system.ProMode
 import app.foyer.launcher.system.Release
 import app.foyer.launcher.system.Updater
+import app.foyer.launcher.system.SleepTimer
+import app.foyer.launcher.system.StartTarget
+import app.foyer.launcher.system.SystemSettings
+import app.foyer.launcher.system.TvInput
+import app.foyer.launcher.system.Usage
+import kotlin.math.ceil
 import app.foyer.launcher.ui.SettingsSection
 import org.json.JSONArray
 import java.util.Locale
@@ -129,24 +137,6 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private var browseJob: Job? = null
     private val detailCache = HashMap<String, Title>()
 
-    init {
-        refreshApps()
-        loadTitles()
-        refreshWatchNext()
-        myList = runCatching { foyer.tmdb.parse(JSONArray(foyer.prefs.myList)) }.getOrDefault(emptyList())
-        refreshSetup()
-        refreshSafety()
-        viewModelScope.launch {
-            Updater.installStatus.collect { status ->
-                if (status != null && updateState == UpdateState.INSTALLING) {
-                    updateState = if (status == android.content.pm.PackageInstaller.STATUS_FAILURE_ABORTED) UpdateState.AVAILABLE else UpdateState.FAILED
-                }
-            }
-        }
-        if (foyer.prefs.autoUpdateCheck && System.currentTimeMillis() - foyer.prefs.lastUpdateCheck > 24 * 3600_000L) {
-            checkForUpdate(manual = false)
-        }
-    }
 
     /* ---------- Search ---------- */
 
@@ -231,6 +221,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         homeMode = HomeSetup.mode(foyer)
         redirectServiceOn = HomeSetup.redirectServiceOn(foyer)
         proDisabled = foyer.prefs.proDisabled
+        refreshRecents()
     }
 
     fun finishOnboarding() {
@@ -335,7 +326,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         val now = if (hidden) hiddenApps + pkg else hiddenApps - pkg
         foyer.prefs.hiddenApps = now
         hiddenApps = now
-        apps = allApps.filter { it.pkg !in now }
+        rebuildApps()
     }
 
     fun changeShowTitlesOnHome(on: Boolean) { foyer.prefs.showTitlesOnHome = on; showTitlesOnHome = on }
@@ -365,6 +356,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun reloadContent() {
+        providerIds = null; shelves.clear(); preferred.clear()
         foyer.cacheDir.listFiles()?.filter { it.name == "tmdb.json" || it.name.startsWith("browse_") }?.forEach { it.delete() }
         rows = emptyMap(); rowsState = emptyMap(); browseHero = emptyMap()
         detailCache.clear()
@@ -431,8 +423,239 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     fun refreshApps() {
         viewModelScope.launch {
             allApps = withContext(Dispatchers.IO) { Apps.load(foyer) }
-            apps = allApps.filter { it.pkg !in hiddenApps }
+            inputs = withContext(Dispatchers.IO) { SystemSettings.inputs(foyer) }
+            rebuildApps()
         }
+    }
+
+    private fun rebuildApps() {
+        apps = Arrange.order(allApps, appOrder) { it.pkg }.filter { it.pkg !in hiddenApps }
+        recents = Arrange.recents(Arrange.launchesFromJson(foyer.prefs.launches), usageMap, apps, { it.pkg })
+    }
+
+    /* ---------- Arranging apps and rows ---------- */
+
+    var appOrder by mutableStateOf(foyer.prefs.appOrder)
+        private set
+    var appRows by mutableStateOf(Arrange.rowsFromJson(foyer.prefs.appRows))
+        private set
+    /** The app being moved with the D-pad, if any. */
+    var movingPkg by mutableStateOf<String?>(null)
+        private set
+    /** App whose menu is open, and whether Move is offered there. */
+    var menuApp by mutableStateOf<TvApp?>(null)
+        private set
+    var menuCanMove by mutableStateOf(false)
+        private set
+    /** Asks the screen to focus this app's tile again (after its menu closes). */
+    var focusPkg by mutableStateOf<String?>(null)
+        private set
+    var focusTick by mutableStateOf(0)
+        private set
+
+    fun openAppMenu(app: TvApp, canMove: Boolean) {
+        menuApp = app
+        menuCanMove = canMove
+    }
+
+    fun closeAppMenu() {
+        val pkg = menuApp?.pkg
+        menuApp = null
+        if (pkg != null) refocus(pkg)
+    }
+
+    private fun refocus(pkg: String) { focusPkg = pkg; focusTick++ }
+
+    /** The screen has put focus back; coming back to it later starts at the top as usual. */
+    fun consumeFocus() { focusPkg = null }
+
+    fun startMove() {
+        val pkg = menuApp?.pkg ?: return
+        menuApp = null
+        movingPkg = pkg
+        refocus(pkg)
+    }
+
+    fun moveBy(delta: Int) {
+        val pkg = movingPkg ?: return
+        saveOrder(Arrange.move(apps.map { it.pkg }, pkg, delta))
+    }
+
+    fun endMove() { movingPkg = null }
+
+    fun moveToFront() {
+        val pkg = menuApp?.pkg ?: return
+        saveOrder(Arrange.toFront(apps.map { it.pkg }, pkg))
+        closeAppMenu()
+    }
+
+    /** [visible] is the new order of the shown apps; hidden apps keep their places after them. */
+    private fun saveOrder(visible: List<String>) {
+        val hidden = Arrange.order(allApps, appOrder) { it.pkg }.map { it.pkg }.filter { it !in visible }
+        appOrder = visible + hidden
+        foyer.prefs.appOrder = appOrder
+        rebuildApps()
+    }
+
+    fun resetOrder() {
+        appOrder = emptyList()
+        foyer.prefs.appOrder = emptyList()
+        rebuildApps()
+    }
+
+    fun toggleInRow(name: String) {
+        val pkg = menuApp?.pkg ?: return
+        appRows = Arrange.toggleInRow(appRows, name, pkg)
+        foyer.prefs.appRows = Arrange.rowsToJson(appRows)
+    }
+
+    fun deleteRow(name: String) {
+        appRows = appRows.filter { it.name != name }
+        foyer.prefs.appRows = Arrange.rowsToJson(appRows)
+    }
+
+    fun rowApps(row: AppRow): List<TvApp> = row.pkgs.mapNotNull { p -> apps.firstOrNull { it.pkg == p } }
+
+    fun hideMenuApp() {
+        val pkg = menuApp?.pkg ?: return
+        menuApp = null
+        setAppHidden(pkg, true)
+    }
+
+    fun menuAppInfo() { menuApp?.pkg?.let { Apps.openInfo(foyer, it) }; menuApp = null }
+
+    fun uninstallMenuApp() { menuApp?.pkg?.let { Apps.uninstall(foyer, it) }; menuApp = null }
+
+    /* ---------- Recently used ---------- */
+
+    var recents by mutableStateOf<List<TvApp>>(emptyList())
+        private set
+    var usageAccess by mutableStateOf(Usage.granted(foyer))
+        private set
+    var usageMessage by mutableStateOf<String?>(null)
+        private set
+    private var usageMap: Map<String, Long> = emptyMap()
+
+    /** Opens an app and remembers it for Recently used (on this TV only). */
+    fun launchApp(pkg: String) {
+        if (Apps.launch(foyer, pkg)) {
+            foyer.prefs.launches = Arrange.recordLaunch(foyer.prefs.launches, pkg, System.currentTimeMillis())
+            rebuildApps()
+        }
+    }
+
+    fun refreshRecents() {
+        viewModelScope.launch {
+            usageAccess = Usage.granted(foyer)
+            usageMap = withContext(Dispatchers.IO) { Usage.lastUsed(foyer) }
+            rebuildApps()
+        }
+    }
+
+    /** Lets Recently used include apps opened from the TV's own menus. */
+    fun allowUsageAccess() {
+        if (Usage.canOpenSettings(foyer)) { Usage.openSettings(foyer); return }
+        if (proBusy) return
+        proBusy = true
+        usageMessage = "Look at the TV: if it asks to allow debugging, choose Always allow, then OK."
+        viewModelScope.launch {
+            usageMessage = when (val r = ProMode.grantUsageAccess(foyer)) {
+                is ProMode.Outcome.Done -> "Done. Recently used now includes apps opened outside Froyer."
+                is ProMode.Outcome.Failed -> when (r.problem) {
+                    ProMode.Problem.DEBUGGING_OFF ->
+                        "This TV hides the setting, so Froyer needs debugging: turn on Developer options and USB debugging, then try again."
+                    ProMode.Problem.NOT_ALLOWED -> "The TV didn't allow it. Try again and choose Always allow."
+                    else -> "This TV didn't allow it. Recently used still shows the apps you open from Froyer."
+                }
+            }
+            proBusy = false
+            refreshRecents()
+        }
+    }
+
+    /* ---------- Home rows, inputs and start-up ---------- */
+
+    var inputs by mutableStateOf<List<TvInput>>(emptyList())
+        private set
+    var showInputsOnHome by mutableStateOf(foyer.prefs.showInputsOnHome)
+        private set
+    var showRecentOnHome by mutableStateOf(foyer.prefs.showRecentOnHome)
+        private set
+    var showGamesOnHome by mutableStateOf(foyer.prefs.showGamesOnHome)
+        private set
+    var topShelf by mutableStateOf(foyer.prefs.topShelf)
+        private set
+    var startTarget by mutableStateOf(StartTarget.parse(foyer.prefs.startup))
+        private set
+
+    fun changeShowInputsOnHome(on: Boolean) { foyer.prefs.showInputsOnHome = on; showInputsOnHome = on }
+    fun changeShowRecentOnHome(on: Boolean) { foyer.prefs.showRecentOnHome = on; showRecentOnHome = on }
+    fun changeShowGamesOnHome(on: Boolean) { foyer.prefs.showGamesOnHome = on; showGamesOnHome = on }
+    fun changeTopShelf(on: Boolean) { foyer.prefs.topShelf = on; topShelf = on }
+
+    fun changeStartTarget(t: StartTarget) {
+        foyer.prefs.startup = t.encode()
+        startTarget = t
+    }
+
+    fun openInput(input: TvInput) { SystemSettings.openInput(foyer, input) }
+
+    /* ---------- Quick settings and sleep timer ---------- */
+
+    var quickOpen by mutableStateOf(false)
+    /** Bumped when Quick settings closes, so its top-bar button takes focus back. */
+    var quickClosed by mutableStateOf(0)
+        private set
+    var sleepEndsAt by mutableStateOf(0L)
+        private set
+
+    fun closeQuick() {
+        if (!quickOpen) return
+        quickOpen = false
+        quickClosed++
+    }
+
+    fun sleepAvailable(): Boolean = SleepTimer.available(foyer, foyer.prefs)
+
+    /** Off → 15 → 30 → 45 → 60 → 90 → 120 minutes → off. */
+    fun cycleSleep() {
+        val left = if (sleepEndsAt == 0L) null else ceil((sleepEndsAt - System.currentTimeMillis()) / 60_000.0).toInt()
+        SleepTimer.set(foyer, foyer.prefs, SleepTimer.next(left))
+    }
+
+    /* ---------- Top Shelf ---------- */
+
+    private var providerIds: Map<String, List<Int>>? = null
+    private val shelves = HashMap<String, List<Title>>()
+    /** Titles reached through a service's shelf open in that service. */
+    private val preferred = HashMap<String, Watch.Open>()
+    private var shelfJob: Job? = null
+
+    /** Focus landed on an app: if it's a streaming service, show its top title in the preview. */
+    fun previewApp(pkg: String) {
+        shelfJob?.cancel()
+        if (!topShelf || !showTitlesOnHome || !foyer.tmdb.enabled) return
+        val service = Services.all.firstOrNull { pkg in it.packages } ?: return
+        heroJob?.cancel()
+        shelfJob = viewModelScope.launch {
+            delay(foyer.profile?.heroDebounceMs?.plus(200) ?: 400L)
+            val list = shelves[service.label] ?: loadShelf(service.label).also { if (it.isNotEmpty()) shelves[service.label] = it }
+            val first = list.firstOrNull() ?: return@launch
+            list.forEach { preferred[key(it)] = Watch.Open(service.label, pkg) }
+            hero = detailCache[key(first)] ?: first
+            val full = detailed(first)
+            if (hero?.id == first.id) hero = full
+        }
+    }
+
+    private suspend fun loadShelf(label: String): List<Title> {
+        val ids = providerIds ?: runCatching { foyer.tmdb.providerIds(region()) }.getOrNull()
+            ?.takeIf { it.isNotEmpty() }?.also { providerIds = it } ?: return emptyList()
+        for (id in ids[label].orEmpty().take(2)) {
+            val list = runCatching { foyer.tmdb.shelf(id, region()) }.getOrDefault(emptyList())
+            if (list.isNotEmpty()) return list
+        }
+        return emptyList()
     }
 
     fun refreshWatchNext() {
@@ -464,6 +687,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     /** Focus landed on a card: show it in the hero once focus settles. */
     fun preview(t: Title) {
         heroJob?.cancel()
+        shelfJob?.cancel()
         heroJob = viewModelScope.launch {
             delay(foyer.profile?.heroDebounceMs ?: 200L)
             hero = t
@@ -477,6 +701,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun watchAction(t: Title): Watch {
+        preferred[key(t)]?.let { if (Apps.isInstalled(foyer, it.pkg)) return it }
         if (!t.detailed) return Watch.Pending(t)
         val services = t.providers.mapNotNull { Services.forProviderName(it) }.distinct()
         val installed = services.firstNotNullOfOrNull { s ->
@@ -489,7 +714,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun perform(w: Watch) {
         when (w) {
-            is Watch.Open -> Apps.launch(foyer, w.pkg)
+            is Watch.Open -> launchApp(w.pkg)
             is Watch.Install -> Apps.openStorePage(foyer, w.pkg)
             is Watch.Search -> Apps.openSearch(foyer, w.query)
             is Watch.Pending -> open(w.title)
@@ -497,4 +722,28 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun region(): String = regionOverride ?: Locale.getDefault().country.takeIf { it.length == 2 } ?: "US"
+
+    /* ---------- Start-up ---------- */
+
+    // Last in the class on purpose: Kotlin runs initialisers top to bottom, and the work started
+    // here touches properties declared above (a coroutine on the main thread runs at once).
+    init {
+        refreshApps()
+        loadTitles()
+        refreshWatchNext()
+        myList = runCatching { foyer.tmdb.parse(JSONArray(foyer.prefs.myList)) }.getOrDefault(emptyList())
+        refreshSetup()
+        refreshSafety()
+        viewModelScope.launch { SleepTimer.endsAt.collect { sleepEndsAt = it } }
+        viewModelScope.launch {
+            Updater.installStatus.collect { status ->
+                if (status != null && updateState == UpdateState.INSTALLING) {
+                    updateState = if (status == android.content.pm.PackageInstaller.STATUS_FAILURE_ABORTED) UpdateState.AVAILABLE else UpdateState.FAILED
+                }
+            }
+        }
+        if (foyer.prefs.autoUpdateCheck && System.currentTimeMillis() - foyer.prefs.lastUpdateCheck > 24 * 3600_000L) {
+            checkForUpdate(manual = false)
+        }
+    }
 }
