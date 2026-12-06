@@ -74,8 +74,8 @@ import java.util.Date
 
 /** Dims the screen behind a panel and keeps the remote's focus inside the panel. */
 @Composable
-private fun Overlay(alignment: Alignment, content: @Composable BoxScope.() -> Unit) {
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f)), contentAlignment = alignment) {
+private fun Overlay(alignment: Alignment, scrim: Float = 0.5f, content: @Composable BoxScope.() -> Unit) {
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = scrim)), contentAlignment = alignment) {
         content()
     }
 }
@@ -115,9 +115,9 @@ fun QuickPanel(model: QuickModel, actions: QuickActions) {
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { first.requestFocusWhenReady() }
     val ctx = LocalContext.current
-    Overlay(Alignment.TopEnd) {
+    Overlay(Alignment.CenterEnd, scrim = 0.68f) {
         Column(
-            Modifier.padding(16.dp).width(296.dp)
+            Modifier.padding(12.dp).width(300.dp).fillMaxHeight()
                 .background(PanelColor, PanelShape).border(1.dp, Palette.Stroke, PanelShape)
                 .padding(16.dp)
                 .trapFocus()
@@ -160,13 +160,11 @@ fun QuickPanel(model: QuickModel, actions: QuickActions) {
 
             if (model.inputs.isNotEmpty()) {
                 Text("Inputs", Modifier.padding(start = 2.dp, top = 14.dp, bottom = 8.dp), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Palette.Faint)
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    model.inputs.chunked(2).forEach { row ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            row.forEach { i -> InputChip(i.label, { actions.input(i) }, Modifier.weight(1f)) }
-                            repeat(2 - row.size) { Spacer(Modifier.weight(1f)) }
-                        }
-                    }
+                Column(
+                    Modifier.fillMaxWidth().background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(14.dp)).padding(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    model.inputs.forEach { i -> InputChip(i.label, { actions.input(i) }, Modifier.fillMaxWidth()) }
                 }
             }
         }
@@ -177,20 +175,21 @@ fun QuickPanel(model: QuickModel, actions: QuickActions) {
 private fun InputChip(label: String, onClick: () -> Unit, modifier: Modifier) {
     Surface(
         onClick = onClick,
-        modifier = modifier.height(40.dp),
-        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(12.dp)),
+        modifier = modifier.height(38.dp),
+        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(11.dp)),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = Color.White.copy(alpha = 0.07f),
+            containerColor = Color.Transparent,
             contentColor = Color.White,
             focusedContainerColor = Color.White,
             focusedContentColor = Color(0xFF111111),
         ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.04f),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
     ) {
-        Row(Modifier.fillMaxSize().padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-            Icon(Icons.Input, contentDescription = null, modifier = Modifier.size(14.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(label, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Input, contentDescription = null, modifier = Modifier.size(15.dp))
+            Spacer(Modifier.width(12.dp))
+            Text(label, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Icon(Icons.Chevron, contentDescription = null, modifier = Modifier.size(12.dp), tint = LocalContentColor.current.copy(alpha = 0.45f))
         }
     }
 }
