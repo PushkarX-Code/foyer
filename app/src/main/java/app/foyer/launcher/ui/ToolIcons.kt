@@ -35,8 +35,19 @@ import app.foyer.launcher.data.TvApp
  * shadows, on a calm two-tone background, with the name on the tile. Drawn in code, so always
  * sharp and free of image memory.
  */
+/** The look of the tool tiles. */
+enum class ToolStyle { ILLUSTRATION, WORDMARK, GEOMETRIC, AURORA }
+
+var toolStyle = ToolStyle.ILLUSTRATION
+
 @Composable
-fun BuiltinBanner(app: TvApp) {
+fun BuiltinBanner(app: TvApp, style: ToolStyle = toolStyle) {
+    when (style) {
+        ToolStyle.WORDMARK -> { WordmarkTile(app); return }
+        ToolStyle.GEOMETRIC -> { GeometricTile(app); return }
+        ToolStyle.AURORA -> { AuroraTile(app); return }
+        ToolStyle.ILLUSTRATION -> Unit
+    }
     val (top, bottom) = tileColours(app.pkg)
     val dark = app.pkg != Builtins.BROWSER
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(top, bottom)))) {
@@ -136,5 +147,103 @@ private fun DrawScope.apps() {
         val tile = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(Rect(u(x), u(y), u(x + 0.38f), u(y + 0.38f)), CornerRadius(u(0.1f)))) }
         drawPath(tile, main)
         clipPath(tile) { drawRect(light, Offset(u(x), u(y)), Size(u(0.38f), u(0.19f))) }
+    }
+}
+
+
+/* ---------- Concept A: wordmarks, like Apple TV's "movies" and "tv shows" tiles ---------- */
+
+@Composable
+private fun WordmarkTile(app: TvApp) {
+    data class W(val word: String, val bg: Color, val ink: Color, val dot: Color)
+    val w = when (app.pkg) {
+        Builtins.FILES -> W("files", Color(0xFF0A84FF), Color.White, Color(0xFFFFD60A))
+        Builtins.BROWSER -> W("web", Color(0xFFF5F5F7), Color(0xFF1C1C1E), Color(0xFF0A84FF))
+        Builtins.INFO -> W("info", Color(0xFF1C1C1E), Color.White, Color(0xFF30D158))
+        else -> W("apps", Color(0xFFFF375F), Color.White, Color(0xFF1C1C1E))
+    }
+    Box(Modifier.fillMaxSize().background(w.bg), contentAlignment = Alignment.Center) {
+        Text(
+            androidx.compose.ui.text.buildAnnotatedString {
+                append(w.word)
+                pushStyle(androidx.compose.ui.text.SpanStyle(color = w.dot)); append("."); pop()
+            },
+            fontSize = 34.sp, fontWeight = FontWeight.Bold, color = w.ink, letterSpacing = (-1.5).sp,
+        )
+    }
+}
+
+/* ---------- Concept B: abstract geometry, no literal objects ---------- */
+
+@Composable
+private fun GeometricTile(app: TvApp) {
+    val bg = when (app.pkg) {
+        Builtins.FILES -> Color(0xFFF2EADF)
+        Builtins.BROWSER -> Color(0xFF0E7C7B)
+        Builtins.INFO -> Color(0xFF1B1B2F)
+        else -> Color(0xFFFFC145)
+    }
+    val ink = if (app.pkg == Builtins.FILES || app.pkg == Builtins.MANAGER) Color(0xFF1C1C1E) else Color.White
+    Box(Modifier.fillMaxSize().background(bg)) {
+        Canvas(Modifier.fillMaxSize()) {
+            val w = size.width; val h = size.height
+            when (app.pkg) {
+                Builtins.FILES -> {
+                    // Stacked sheets, offset like a fanned pile.
+                    drawRoundRect(Color(0xFFE85D3F), Offset(w * 0.52f, h * 0.18f), Size(w * 0.3f, h * 0.48f), CornerRadius(h * 0.06f))
+                    drawRoundRect(Color(0xFF2D5BFF), Offset(w * 0.6f, h * 0.26f), Size(w * 0.3f, h * 0.48f), CornerRadius(h * 0.06f))
+                    drawRoundRect(Color(0xFF1C1C1E), Offset(w * 0.68f, h * 0.34f), Size(w * 0.3f, h * 0.48f), CornerRadius(h * 0.06f))
+                }
+                Builtins.BROWSER -> {
+                    // Half circles and a path: going somewhere.
+                    drawCircle(Color(0xFFF4D35E), h * 0.36f, Offset(w * 0.78f, h * 0.42f))
+                    drawArc(Color(0xFF0B3C49), 180f, 180f, true, Offset(w * 0.52f, h * 0.42f), Size(h * 0.6f, h * 0.6f))
+                    drawLine(Color.White, Offset(w * 0.5f, h * 0.72f), Offset(w * 0.98f, h * 0.72f), strokeWidth = h * 0.03f)
+                }
+                Builtins.INFO -> {
+                    // Concentric arcs: a signal.
+                    listOf(0.62f to Color(0xFF5E5CE6), 0.44f to Color(0xFFBF5AF2), 0.26f to Color(0xFFFF6482)).forEach { (r, c) ->
+                        drawArc(c, 180f, 90f, true, Offset(w * 0.98f - h * r, h * 0.98f - h * r), Size(h * r * 2, h * r * 2))
+                    }
+                }
+                else -> {
+                    // A grid of dots with one picked out.
+                    for (row in 0 until 3) for (col in 0 until 4) {
+                        val picked = row == 1 && col == 2
+                        drawCircle(if (picked) Color(0xFFD7263D) else Color(0xFF1C1C1E), h * (if (picked) 0.085f else 0.06f),
+                            Offset(w * (0.56f + col * 0.12f), h * (0.24f + row * 0.22f)))
+                    }
+                }
+            }
+        }
+        Text(app.label, Modifier.align(Alignment.BottomStart).padding(start = 14.dp, bottom = 12.dp),
+            fontSize = 14.sp, fontWeight = FontWeight.Bold, color = ink, letterSpacing = (-0.3).sp)
+    }
+}
+
+/* ---------- Concept C: soft colour fields with the name large ---------- */
+
+@Composable
+private fun AuroraTile(app: TvApp) {
+    val (a, b, c) = when (app.pkg) {
+        Builtins.FILES -> Triple(Color(0xFF3A7BFF), Color(0xFF00C2FF), Color(0xFF0B1E4A))
+        Builtins.BROWSER -> Triple(Color(0xFF00D4A0), Color(0xFF3A7BFF), Color(0xFF062A33))
+        Builtins.INFO -> Triple(Color(0xFFFF7A59), Color(0xFFB15CFF), Color(0xFF231233))
+        else -> Triple(Color(0xFFFF4FA3), Color(0xFFFFB13B), Color(0xFF331126))
+    }
+    val icon = when (app.pkg) {
+        Builtins.FILES -> Icons.Folder
+        Builtins.BROWSER -> Icons.Globe
+        Builtins.INFO -> Icons.Tv
+        else -> Icons.Grid
+    }
+    Box(
+        Modifier.fillMaxSize().background(c)
+            .background(Brush.radialGradient(listOf(a, Color.Transparent), center = Offset(60f, 40f), radius = 380f))
+            .background(Brush.radialGradient(listOf(b.copy(alpha = 0.85f), Color.Transparent), center = Offset(380f, 260f), radius = 320f)),
+    ) {
+        androidx.tv.material3.Icon(icon, null, Modifier.align(Alignment.TopEnd).padding(12.dp).size(18.dp), tint = Color.White.copy(alpha = 0.9f))
+        Text(app.label, Modifier.align(Alignment.BottomStart).padding(start = 14.dp, bottom = 11.dp),
+            fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Color.White, letterSpacing = (-0.5).sp, lineHeight = 20.sp)
     }
 }

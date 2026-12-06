@@ -56,6 +56,11 @@ import coil3.compose.LocalAsyncImagePreviewHandler
 import com.android.resources.Density
 import com.android.resources.ScreenOrientation
 import org.junit.Rule
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -443,13 +448,13 @@ class ScreenshotTest {
     @Test fun tvInfoSpeed() = paparazzi.snapshot { Frame { app.foyer.launcher.ui.TvInfoContent(info, {}, {}, app.foyer.launcher.ui.InfoSection.SPEED) } }
     @Test fun tvInfoStorage() = paparazzi.snapshot { Frame { app.foyer.launcher.ui.TvInfoContent(info, {}, {}, app.foyer.launcher.ui.InfoSection.STORAGE) } }
 
-    private val manager = app.foyer.launcher.ui.ManagerState(
+    private val manager by lazy { app.foyer.launcher.ui.ManagerState(
         apps = listOf("Netflix" to 412L, "Prime Video" to 388L, "YouTube" to 260L, "Spotify" to 180L, "VLC" to 96L, "Plex" to 74L).mapIndexed { i, (n, mb) ->
             app.foyer.launcher.data.InstalledApp("p$i", n, art("banner_netflix.png").asImageBitmap(), mb shl 20, System.currentTimeMillis() - i * 2 * 86_400_000L)
         },
         groups = app.foyer.launcher.data.Debloat.groups.mapIndexed { i, g -> app.foyer.launcher.data.GroupState(g, g.packages, off = i == 0) },
         cleanedCount = 4, busy = false, message = null, usageAccess = true,
-    )
+    ) }
 
     @Test fun managerApps() = paparazzi.snapshot { Frame { app.foyer.launcher.ui.AppManagerContent(manager, object : app.foyer.launcher.ui.ManagerActions {}) } }
     @Test fun managerClean() = paparazzi.snapshot { Frame { app.foyer.launcher.ui.AppManagerContent(manager, object : app.foyer.launcher.ui.ManagerActions {}, app.foyer.launcher.ui.ManagerSection.CLEAN) } }
@@ -468,4 +473,31 @@ class ScreenshotTest {
         }
     }
 
+
+    /** The four tools in each tile concept, one row per concept, to choose from. */
+    @Test fun toolConcepts() = paparazzi.snapshot {
+        Frame {
+            androidx.compose.foundation.layout.Column(
+                Modifier.fillMaxSize().background(app.foyer.launcher.ui.Palette.Ink).padding(40.dp),
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(28.dp),
+            ) {
+                listOf(
+                    "A  Wordmarks" to app.foyer.launcher.ui.ToolStyle.WORDMARK,
+                    "B  Abstract geometry" to app.foyer.launcher.ui.ToolStyle.GEOMETRIC,
+                    "C  Colour fields" to app.foyer.launcher.ui.ToolStyle.AURORA,
+                ).forEach { (name, style) ->
+                    androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(20.dp),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        androidx.tv.material3.Text(name, Modifier.width(150.dp), fontSize = 14.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                        app.foyer.launcher.data.Builtins.all.forEach { t ->
+                            androidx.compose.foundation.layout.Box(Modifier.size(width = 160.dp, height = 90.dp)
+                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))) {
+                                app.foyer.launcher.ui.BuiltinBanner(t, style)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
