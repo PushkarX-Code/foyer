@@ -442,11 +442,10 @@ private fun HomeSection(m: SettingsModel, a: SettingsActions) {
         if (m.redirectServiceOn) ToggleRow("Use as home screen", m.redirectEnabled, a::setRedirectEnabled)
         SettingRow(
             if (m.proBusy) "Pro mode: working…" else "Pro mode", a::runProMode, enabled = !m.proBusy,
-            subtitle = "No flash at start-up. Needs USB debugging.",
             value = if (m.homeMode == HomeMode.DEFAULT) "On" else null,
         )
         if (m.proDisabled.isNotEmpty()) {
-            SettingRow("Restore the TV's home screen", a::restoreTvHome, enabled = !m.proBusy, subtitle = "Do this before uninstalling.")
+            SettingRow("Restore the TV's home screen", a::restoreTvHome, enabled = !m.proBusy)
         }
         SettingRow("Run setup again", a::reopenSetup, chevron = true)
     }
@@ -454,13 +453,13 @@ private fun HomeSection(m: SettingsModel, a: SettingsActions) {
 
     Group("Size") {
         OptionRow("Standard", !m.compact, { a.setCompact(false) })
-        OptionRow("Compact", m.compact, { a.setCompact(true) }, subtitle = "85%: more fits on screen")
+        OptionRow("Compact", m.compact, { a.setCompact(true) })
     }
 
     Group("On Home") {
         if (m.hasArtwork) {
             ToggleRow("Films and series", m.showTitlesOnHome, a::setShowTitles)
-            if (m.showTitlesOnHome) ToggleRow("Top Shelf", m.topShelf, a::setTopShelf, subtitle = "A service's top titles when you move to it")
+            if (m.showTitlesOnHome) ToggleRow("Top Shelf", m.topShelf, a::setTopShelf)
         }
         ToggleRow("Apps", m.showAppsOnHome, a::setShowApps)
         ToggleRow("Recently used", m.showRecentOnHome, a::setShowRecent)
@@ -475,7 +474,6 @@ private fun HomeSection(m: SettingsModel, a: SettingsActions) {
 
 @Composable
 private fun StartupSection(m: SettingsModel, a: SettingsActions) {
-    Status("What the TV shows when it turns on or wakes.")
     Group { OptionRow("Home screen", m.startTarget == StartTarget.Home, { a.setStartTarget(StartTarget.Home) }) }
     if (m.inputs.isNotEmpty()) Group("Inputs") {
         m.inputs.forEach { i -> OptionRow(i.label, m.startTarget == StartTarget.Input(i.id), { a.setStartTarget(StartTarget.Input(i.id)) }) }
@@ -485,7 +483,7 @@ private fun StartupSection(m: SettingsModel, a: SettingsActions) {
             OptionRow(app.label, m.startTarget == StartTarget.App(app.pkg), { a.setStartTarget(StartTarget.App(app.pkg)) })
         }
     }
-    if (m.homeMode == HomeMode.NONE) { Spacer(Modifier.height(6.dp)); Status("Works once the Home button service is on.") }
+    if (m.homeMode == HomeMode.NONE) { Spacer(Modifier.height(6.dp)); Status("Needs the Home button service.") }
 }
 
 @Composable
@@ -495,13 +493,7 @@ private fun ScreensaverSection(m: SettingsModel, a: SettingsActions) {
     m.dreamMessage?.let { Spacer(Modifier.height(6.dp)); Status(it) }
     Group("Show") {
         AmbientStyle.entries.forEach { s ->
-            OptionRow(s.label, m.ambientStyle == s, { a.setAmbientStyle(s) }, subtitle = when (s) {
-                AmbientStyle.NATURE -> "Featured landscape photography"
-                AmbientStyle.SPACE -> "Galaxies, nebulae and planets"
-                AmbientStyle.FILMS -> "Artwork from what's popular"
-                AmbientStyle.PHOTOS -> "From this TV and USB drives"
-                AmbientStyle.CLOCK -> "A dim clock on black, easy on the screen"
-            })
+            OptionRow(s.label, m.ambientStyle == s, { a.setAmbientStyle(s) })
         }
     }
     Group("On screen") {
@@ -514,7 +506,7 @@ private fun ScreensaverSection(m: SettingsModel, a: SettingsActions) {
             OptionRow(label, m.ambientSeconds == sec, { a.setAmbientSeconds(sec) })
         }
     }
-    Group { SettingRow("When it starts", { m.links[SettingsSection.DISPLAY]?.firstOrNull { it.title == "Screensaver" }?.let(a::openLink) }, chevron = true, subtitle = "Set in the TV's own settings") }
+    Group { SettingRow("When it starts", { m.links[SettingsSection.DISPLAY]?.firstOrNull { it.title == "Screensaver" }?.let(a::openLink) }, chevron = true) }
 }
 
 /** The chosen style as a wide card, fading to the new one when the style changes, with its two actions. */
@@ -588,7 +580,6 @@ private fun CardButton(label: String, icon: ImageVector?, primary: Boolean, onCl
 
 @Composable
 private fun AppsSection(m: SettingsModel, a: SettingsActions) {
-    Status("Hold OK on any app to move it, add it to a row or uninstall it.")
     Group("Show on Home") {
         m.apps.forEach { app -> ToggleRow(app.label, app.pkg !in m.hiddenApps, { show -> a.setAppHidden(app.pkg, !show) }) }
     }
@@ -629,14 +620,13 @@ private fun InputsSection(m: SettingsModel, a: SettingsActions) {
 @Composable
 private fun PerformanceSection(m: SettingsModel, a: SettingsActions) {
     val p = m.profile
-    Status("This TV: ${"%.1f".format(p.totalRamMb / 1024f)} GB memory, ${p.panelWidth}×${p.panelHeight} screen.")
     Group {
         OptionRow("Auto", m.tierOverride == null, { a.setTier(null) }, subtitle = p.detected.label)
-        OptionRow("Lite", m.tierOverride == Tier.LITE, { a.setTier(Tier.LITE) }, subtitle = "Lightest and fastest")
-        OptionRow("Standard", m.tierOverride == Tier.STANDARD, { a.setTier(Tier.STANDARD) }, subtitle = "Full artwork with fades")
-        OptionRow("Premium", m.tierOverride == Tier.PREMIUM, { a.setTier(Tier.PREMIUM) }, subtitle = "Sharpest artwork")
+        OptionRow("Lite", m.tierOverride == Tier.LITE, { a.setTier(Tier.LITE) })
+        OptionRow("Standard", m.tierOverride == Tier.STANDARD, { a.setTier(Tier.STANDARD) })
+        OptionRow("Premium", m.tierOverride == Tier.PREMIUM, { a.setTier(Tier.PREMIUM) })
     }
-    Group { ToggleRow("Data saver", m.dataSaver, a::setDataSaver, subtitle = "Smaller artwork, no Top Shelf previews") }
+    Group { ToggleRow("Data saver", m.dataSaver, a::setDataSaver) }
 }
 
 @Composable
@@ -663,14 +653,12 @@ private fun UpdatesSection(m: SettingsModel, a: SettingsActions) {
 
 @Composable
 private fun PrivacySection(m: SettingsModel, a: SettingsActions) {
-    Status("No ads, no tracking. Your list and settings stay on this TV.")
-    Group("Block ads and trackers on the whole TV") {
+    Group("Block ads and trackers") {
         AdBlock.Level.entries.forEach { l ->
-            OptionRow(l.label, m.adLevel == l, { a.setAdLevel(l) }, subtitle = l.about)
+            OptionRow(l.label, m.adLevel == l, { a.setAdLevel(l) })
         }
     }
-    Spacer(Modifier.height(6.dp))
-    Status(m.adMessage ?: "Works in every app and browser. Ads that are part of the video itself, as on YouTube and Prime Video, can't be blocked this way.")
+    m.adMessage?.let { Spacer(Modifier.height(6.dp)); Status(it) }
     Group {
         SettingRow("Clear My list", a::clearMyList, enabled = m.myListCount > 0, value = "${m.myListCount} saved")
         SettingRow("Clear cached artwork", a::clearCaches)
@@ -696,5 +684,5 @@ private fun AboutSection(m: SettingsModel) {
     if (showReport) ReportPanel(m.report, m.reportUrl, Modifier.padding(start = 4.dp, top = 10.dp, bottom = 10.dp))
     Spacer(Modifier.height(10.dp))
     Status("Film and series data from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.")
-    Status("Built with Jetpack Compose for TV, Coil, OkHttp, dadb, ZXing, Lucide icons (ISC) and Inter (SIL Open Font License).")
+    Status("Open-source: Jetpack Compose, Coil, OkHttp, dadb, ZXing, Lucide (ISC), Inter (OFL).")
 }

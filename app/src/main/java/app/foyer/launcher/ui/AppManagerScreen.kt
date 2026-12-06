@@ -172,7 +172,6 @@ fun lastUsedWords(t: Long, now: Long = System.currentTimeMillis()): String {
 @Composable
 private fun CleanUp(state: ManagerState, actions: ManagerActions) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 40.dp)) {
-        Status("Switches off the TV maker's background apps to free memory. Nothing is uninstalled, and everything can be switched back on.")
         if (state.groups.isEmpty()) {
             Spacer(Modifier.height(10.dp))
             Status("Nothing to clean up on this TV.")
@@ -180,7 +179,7 @@ private fun CleanUp(state: ManagerState, actions: ManagerActions) {
             Group {
                 state.groups.forEach { g ->
                     ToggleRow(g.group.title, !g.off, { running -> actions.setGroup(g, off = !running) },
-                        subtitle = if (g.off) "Off · ${g.present.size} ${if (g.present.size == 1) "app" else "apps"}" else "Turning off removes: ${g.group.lose}")
+                        subtitle = g.group.lose)
                 }
             }
         }

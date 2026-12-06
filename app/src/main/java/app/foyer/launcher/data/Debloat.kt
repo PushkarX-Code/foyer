@@ -18,15 +18,15 @@ data class GroupState(val group: CleanGroup, val present: List<String>, val off:
 object Debloat {
 
     val groups = listOf(
-        CleanGroup("reports", "Usage reports", "Nothing you'd notice; only reports sent to Xiaomi and Google",
+        CleanGroup("reports", "Usage reports", "Reports sent to Xiaomi and Google",
             listOf("com.miui.tv.analytics", "com.xiaomi.statistic", "com.xiaomi.mitv.detection", "com.google.android.feedback")),
-        CleanGroup("promos", "PatchWall promotions", "Xiaomi's promoted channels and offers",
+        CleanGroup("promos", "PatchWall promotions", "Xiaomi's promoted channels",
             listOf("com.mitv.tvhome.mitvplus", "com.mitv.tvhome.michannel", "com.mitv.tvhome.oemtab", "com.mitv.toolhouse")),
-        CleanGroup("helpers", "Xiaomi background helpers", "Xiaomi's TV manager, help pages and scene modes",
+        CleanGroup("helpers", "Xiaomi background helpers", "TV manager, help and scene modes",
             listOf("com.xiaomi.mitv.tvmanager", "com.mitv.ABUpdateStatus", "com.xiaomi.mitv.manualhelp", "com.xiaomi.floatingframe", "com.xiaomi.mitv.scenemode")),
-        CleanGroup("mirroring", "Xiaomi screen mirroring", "Mirroring from phones that don't use Chromecast",
+        CleanGroup("mirroring", "Xiaomi screen mirroring", "Miracast mirroring; Chromecast stays",
             listOf("com.xiaomi.mitv.smartshare", "com.xiaomi.wfdsinkhelperservice")),
-        CleanGroup("ambient", "Google TV screensaver", "Google's Ambient mode; the built-in screensaver takes over",
+        CleanGroup("ambient", "Google TV screensaver", "Google's Ambient mode",
             listOf("com.google.android.apps.tv.dreamx")),
     )
 

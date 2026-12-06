@@ -72,4 +72,10 @@ class FilesTest {
         assertEquals(setOf("ads.example.com", "tracker.example.org"),
             app.foyer.launcher.browser.Blocklist.parse("# comment\nads.example.com\n\ntracker.example.org  # note\nnot a host\n"))
     }
+
+    @Test
+    fun siteNames() {
+        assertEquals("Wikipedia", app.foyer.launcher.browser.siteName("https://en.wikipedia.org/wiki/Dune"))
+        assertEquals("Bbc", app.foyer.launcher.browser.siteName("https://www.bbc.com/news"))
+    }
 }

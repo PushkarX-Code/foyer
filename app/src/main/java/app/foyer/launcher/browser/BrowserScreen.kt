@@ -59,8 +59,8 @@ import app.foyer.launcher.ui.requestFocusWhenReady
 
 /** Sites on the start page. */
 val QuickSites = listOf(
-    "Google" to "https://www.google.com", "DuckDuckGo" to "https://duckduckgo.com", "Wikipedia" to "https://www.wikipedia.org",
-    "BBC News" to "https://www.bbc.com/news", "Reddit" to "https://www.reddit.com", "IMDb" to "https://www.imdb.com",
+    "Google" to "https://www.google.com", "Wikipedia" to "https://www.wikipedia.org", "Reddit" to "https://www.reddit.com",
+    "IMDb" to "https://www.imdb.com", "BBC News" to "https://www.bbc.com/news", "Amazon" to "https://www.amazon.in",
 )
 
 @Composable
@@ -83,7 +83,7 @@ fun BrowserScreen(
     var editing by remember { mutableStateOf(false) }
     // While the pointer is on the page nothing here may take focus, so the D-pad reaches the pointer.
     val toolbar = !state.pointer || state.home
-    LaunchedEffect(toolbar, state.home) { if (toolbar) address.requestFocusWhenReady() }
+    LaunchedEffect(toolbar, state.home) { if (toolbar && !state.home) address.requestFocusWhenReady() }
 
     Column(Modifier.fillMaxSize().background(Palette.Ink)) {
         Row(
@@ -101,7 +101,7 @@ fun BrowserScreen(
             ToolButton(Icons.Chevron, "Forward", onForward, toolbar && state.canForward)
             ToolButton(Icons.Refresh, "Reload", onReload, toolbar && !state.home)
             AddressBar(state, editing, { editing = it }, onGo, Modifier.weight(1f).focusRequester(address), toolbar)
-            ToolButton(Icons.Mic, "Search by voice", onVoice, toolbar)
+            if (!state.home) ToolButton(Icons.Mic, "Search by voice", onVoice, toolbar)
             ToolButton(Icons.Lock, if (state.private) "Private mode is on" else "Private mode", onPrivate, toolbar, active = state.private)
             ToolButton(Icons.House, "Start page", onHome, toolbar)
             ToolButton(Icons.Close, "Close", onClose, toolbar)
@@ -115,7 +115,7 @@ fun BrowserScreen(
             if (web != null) {
                 AndroidView({ web }, Modifier.fillMaxSize().padding(horizontal = if (state.home) 0.dp else 0.dp))
             }
-            if (state.home) StartPage(state, onGo)
+            if (state.home) StartPage(state, onGo, onSearch = { editing = true }, onVoice = onVoice)
             else if (state.pointer) {
                 val d = LocalDensity.current
                 Box(
@@ -198,48 +198,81 @@ private fun AddressBar(state: BrowserState, editing: Boolean, setEditing: (Boole
     }
 }
 
+/** A quiet new-tab page: one search box, then shortcuts. */
 @Composable
-private fun StartPage(state: BrowserState, onGo: (String) -> Unit) {
-    Column(Modifier.fillMaxSize().background(Palette.Ink).padding(horizontal = 48.dp, vertical = 18.dp)) {
-        Text(if (state.private) "Private browsing" else "Start", fontSize = 24.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp)
-        Spacer(Modifier.height(4.dp))
-        Text(
-            if (state.private) "No history, cookies or cache are kept. Ads and trackers are blocked."
-            else "Ads and trackers are blocked on every page (${state.blocklistSize} servers). Use the arrows to move the pointer and OK to click.",
-            fontSize = 12.sp, color = Palette.Dim,
-        )
-        Spacer(Modifier.height(20.dp))
-        SiteRow(QuickSites, onGo)
-        val recent = if (state.private) emptyList() else state.recent
+private fun StartPage(state: BrowserState, onGo: (String) -> Unit, onSearch: () -> Unit, onVoice: () -> Unit) {
+    val first = remember { FocusRequester() }
+    LaunchedEffect(Unit) { first.requestFocusWhenReady() }
+    Column(Modifier.fillMaxSize().background(Palette.Ink).padding(top = 56.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (state.private) {
+            Row(Modifier.padding(bottom = 14.dp).background(Palette.Accent.copy(alpha = 0.16f), RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Lock, null, Modifier.size(12.dp), tint = Palette.Accent)
+                Spacer(Modifier.width(6.dp))
+                Text("Private", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Palette.Accent)
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Surface(
+                onClick = onSearch,
+                modifier = Modifier.width(520.dp).height(46.dp).focusRequester(first),
+                shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(50)),
+                colors = ClickableSurfaceDefaults.colors(
+                    containerColor = Color(0xFF1C1D22), contentColor = Color.White.copy(alpha = 0.7f),
+                    focusedContainerColor = Color.White, focusedContentColor = Color(0xFF111111),
+                ),
+                scale = ClickableSurfaceDefaults.scale(focusedScale = 1.02f),
+            ) {
+                Row(Modifier.fillMaxSize().padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Search, null, Modifier.size(15.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Text("Search the web", fontSize = 13.5.sp)
+                }
+            }
+            ToolButton(Icons.Mic, "Search by voice", onVoice, true)
+        }
+        Spacer(Modifier.height(34.dp))
+        Shortcuts(QuickSites, onGo)
+        val recent = if (state.private) emptyList() else state.recent.filter { r -> QuickSites.none { host(it.second) == host(r) } }
         if (recent.isNotEmpty()) {
-            Text("Recent", Modifier.padding(top = 22.dp, bottom = 10.dp), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            SiteRow(recent.take(6).map { it.substringAfter("://").substringBefore('/').removePrefix("www.") to it }, onGo)
+            Spacer(Modifier.height(26.dp))
+            Shortcuts(recent.take(6).map { siteName(it) to it }, onGo)
         }
     }
 }
 
+private fun host(url: String) = url.substringAfter("://").substringBefore('/').removePrefix("www.")
+
+/** "en.wikipedia.org" reads as "Wikipedia". */
+fun siteName(url: String): String {
+    val parts = host(url).split('.')
+    val name = if (parts.size >= 2) parts[parts.size - 2] else parts.first()
+    return name.replaceFirstChar { it.uppercase() }
+}
+
 @Composable
-private fun SiteRow(sites: List<Pair<String, String>>, onGo: (String) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+private fun Shortcuts(sites: List<Pair<String, String>>, onGo: (String) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
         sites.forEach { (name, url) ->
             Surface(
                 onClick = { onGo(url) },
-                modifier = Modifier.width(140.dp).height(80.dp),
-                shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(14.dp)),
+                modifier = Modifier.width(84.dp).height(92.dp),
+                shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(16.dp)),
                 colors = ClickableSurfaceDefaults.colors(
-                    containerColor = Color(0xFF16171B), contentColor = Color.White,
-                    focusedContainerColor = Color.White, focusedContentColor = Color(0xFF111111),
+                    containerColor = Color.Transparent, contentColor = Color.White.copy(alpha = 0.85f),
+                    focusedContainerColor = Color.White.copy(alpha = 0.12f), focusedContentColor = Color.White,
                 ),
-                scale = ClickableSurfaceDefaults.scale(focusedScale = 1.05f),
+                scale = ClickableSurfaceDefaults.scale(focusedScale = 1.06f),
             ) {
-                Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
-                    Box(Modifier.size(26.dp).background(Color.White.copy(alpha = 0.1f), CircleShape), contentAlignment = Alignment.Center) {
-                        Text(name.take(1).uppercase(), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Column(Modifier.fillMaxSize().padding(top = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.size(48.dp).background(Color.White, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+                        Text(name.take(1).uppercase(), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF555A66))
+                        coil3.compose.AsyncImage("https://icons.duckduckgo.com/ip3/${host(url)}.ico", null, Modifier.size(26.dp))
                     }
-                    Text(name, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Spacer(Modifier.height(8.dp))
+                    Text(name, fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
     }
 }
-
