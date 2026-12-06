@@ -19,12 +19,21 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import app.foyer.launcher.system.CheckResult
+import app.foyer.launcher.system.HomeMode
+import app.foyer.launcher.system.HomeSetup
+import app.foyer.launcher.system.ProMode
+import app.foyer.launcher.system.Release
+import app.foyer.launcher.system.Updater
+import app.foyer.launcher.ui.SettingsSection
 import org.json.JSONArray
 import java.util.Locale
 
 enum class Screen { HOME, MOVIES, SHOWS, APPS, LIBRARY, SETTINGS }
 
 enum class ArtworkState { LOADING, READY, NO_KEY, FAILED }
+
+enum class UpdateState { IDLE, CHECKING, CHECK_FAILED, UP_TO_DATE, AVAILABLE, NEEDS_PERMISSION, DOWNLOADING, INSTALLING, FAILED }
 
 /** What the hero's main button does for a title. */
 sealed interface Watch {
@@ -39,7 +48,56 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private val foyer = app as FoyerApp
 
     var screen by mutableStateOf(Screen.HOME)
+    /** Apps shown on Home and in Apps (hidden ones removed). */
     var apps by mutableStateOf<List<TvApp>>(emptyList())
+        private set
+    /** Every launchable app, for Settings > Apps. */
+    var allApps by mutableStateOf<List<TvApp>>(emptyList())
+        private set
+
+    // Settings mirrored as state so screens update the moment they change.
+    var hiddenApps by mutableStateOf(foyer.prefs.hiddenApps)
+        private set
+    var showTitlesOnHome by mutableStateOf(foyer.prefs.showTitlesOnHome)
+        private set
+    var showAppsOnHome by mutableStateOf(foyer.prefs.showAppsOnHome)
+        private set
+    var regionOverride by mutableStateOf(foyer.prefs.regionOverride)
+        private set
+    var autoUpdateCheck by mutableStateOf(foyer.prefs.autoUpdateCheck)
+        private set
+    var redirectEnabled by mutableStateOf(foyer.prefs.redirectEnabled)
+        private set
+
+    var homeMode by mutableStateOf(HomeMode.NONE)
+        private set
+    var redirectServiceOn by mutableStateOf(false)
+        private set
+    var proDisabled by mutableStateOf(foyer.prefs.proDisabled)
+        private set
+    var proBusy by mutableStateOf(false)
+        private set
+    /** Result of the last Pro mode or Restore run, in plain words. */
+    var proMessage by mutableStateOf<String?>(null)
+        private set
+    var showOnboarding by mutableStateOf(!foyer.prefs.onboarded)
+        private set
+    /** Section Settings opens on next time it's shown. */
+    var settingsSection by mutableStateOf(SettingsSection.HOME)
+
+    /** Settings opens on its first section unless something asked for another. */
+    fun leaveSettings() { settingsSection = SettingsSection.HOME }
+
+    fun openSettings(section: SettingsSection) {
+        settingsSection = section
+        screen = Screen.SETTINGS
+    }
+
+    var release by mutableStateOf<Release?>(null)
+        private set
+    var updateState by mutableStateOf(UpdateState.IDLE)
+        private set
+    var updateProgress by mutableStateOf(0f)
         private set
     var titles by mutableStateOf<List<Title>>(emptyList())
         private set
@@ -72,6 +130,156 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         loadTitles()
         refreshWatchNext()
         myList = runCatching { foyer.tmdb.parse(JSONArray(foyer.prefs.myList)) }.getOrDefault(emptyList())
+        refreshSetup()
+        viewModelScope.launch {
+            Updater.installStatus.collect { status ->
+                if (status != null && updateState == UpdateState.INSTALLING) {
+                    updateState = if (status == android.content.pm.PackageInstaller.STATUS_FAILURE_ABORTED) UpdateState.AVAILABLE else UpdateState.FAILED
+                }
+            }
+        }
+        if (foyer.prefs.autoUpdateCheck && System.currentTimeMillis() - foyer.prefs.lastUpdateCheck > 24 * 3600_000L) {
+            checkForUpdate(manual = false)
+        }
+    }
+
+    /* ---------- Setup: default home ---------- */
+
+    fun refreshSetup() {
+        homeMode = HomeSetup.mode(foyer)
+        redirectServiceOn = HomeSetup.redirectServiceOn(foyer)
+        proDisabled = foyer.prefs.proDisabled
+    }
+
+    fun finishOnboarding() {
+        foyer.prefs.onboarded = true
+        showOnboarding = false
+        refreshSetup()
+    }
+
+    fun reopenOnboarding() { showOnboarding = true }
+
+    fun openRedirectSettings() = HomeSetup.openAccessibilitySettings(foyer)
+
+    fun changeRedirectEnabled(on: Boolean) {
+        foyer.prefs.redirectEnabled = on
+        redirectEnabled = on
+    }
+
+    fun runProMode() = proRun { ProMode.makeDefault(foyer, foyer.prefs) }
+
+    fun restoreTvHome() = proRun { ProMode.restore(foyer, foyer.prefs) }
+
+    private fun proRun(block: suspend () -> ProMode.Outcome) {
+        if (proBusy) return
+        proBusy = true
+        proMessage = "Look at the TV: if it asks to allow debugging, choose Always allow, then OK."
+        viewModelScope.launch {
+            proMessage = when (val r = block()) {
+                is ProMode.Outcome.Done -> when {
+                    HomeSetup.isDefault(foyer) && r.switchedOff.isEmpty() -> "Done. Froyer is now the TV's home screen."
+                    HomeSetup.isDefault(foyer) -> "Done. Froyer is now the TV's home screen. Switched off: ${r.switchedOff.joinToString()}."
+                    else -> "Done. The TV's own home screen is back on."
+                }
+                is ProMode.Outcome.Failed -> when (r.problem) {
+                    ProMode.Problem.DEBUGGING_OFF ->
+                        "Debugging is off. Turn on Developer options and USB debugging in the TV's settings, then try again."
+                    ProMode.Problem.NOT_ALLOWED ->
+                        "The TV didn't allow it. Try again and choose Always allow on the TV's prompt."
+                    ProMode.Problem.REFUSED ->
+                        "This TV kept its own home screen. The Home button service still sends you to Froyer."
+                }
+            }
+            proBusy = false
+            refreshSetup()
+        }
+    }
+
+    /* ---------- Updates ---------- */
+
+    fun checkForUpdate(manual: Boolean = true) {
+        if (updateState == UpdateState.CHECKING || updateState == UpdateState.DOWNLOADING) return
+        updateState = UpdateState.CHECKING
+        viewModelScope.launch {
+            val r = Updater.check(foyer.http)
+            if (r !is CheckResult.Failed) foyer.prefs.lastUpdateCheck = System.currentTimeMillis()
+            release = (r as? CheckResult.Newer)?.release
+            updateState = when {
+                r is CheckResult.Newer -> UpdateState.AVAILABLE
+                !manual -> UpdateState.IDLE
+                r is CheckResult.Failed -> UpdateState.CHECK_FAILED
+                else -> UpdateState.UP_TO_DATE
+            }
+        }
+    }
+
+    fun installUpdate() {
+        val r = release ?: return
+        if (!Updater.canInstall(foyer)) {
+            updateState = UpdateState.NEEDS_PERMISSION
+            Updater.openInstallPermission(foyer)
+            return
+        }
+        updateState = UpdateState.DOWNLOADING
+        updateProgress = 0f
+        viewModelScope.launch {
+            updateState = try {
+                val apk = Updater.download(foyer.http, r, foyer.cacheDir) { p -> updateProgress = p }
+                Updater.install(foyer, apk)
+                UpdateState.INSTALLING
+            } catch (e: Exception) {
+                UpdateState.FAILED
+            }
+        }
+    }
+
+    fun changeAutoUpdateCheck(on: Boolean) {
+        foyer.prefs.autoUpdateCheck = on
+        autoUpdateCheck = on
+    }
+
+    /* ---------- Home, apps and content settings ---------- */
+
+    fun setAppHidden(pkg: String, hidden: Boolean) {
+        val now = if (hidden) hiddenApps + pkg else hiddenApps - pkg
+        foyer.prefs.hiddenApps = now
+        hiddenApps = now
+        apps = allApps.filter { it.pkg !in now }
+    }
+
+    fun changeShowTitlesOnHome(on: Boolean) { foyer.prefs.showTitlesOnHome = on; showTitlesOnHome = on }
+
+    fun changeShowAppsOnHome(on: Boolean) { foyer.prefs.showAppsOnHome = on; showAppsOnHome = on }
+
+    /** Changing the region reloads everything that depends on where titles stream. */
+    fun setRegion(code: String?) {
+        foyer.prefs.regionOverride = code
+        regionOverride = code
+        reloadContent()
+    }
+
+    fun clearMyList() {
+        myList = emptyList()
+        foyer.prefs.myList = "[]"
+    }
+
+    /** Drops cached artwork and lists; they reload on demand. */
+    fun clearCaches() {
+        val loader = foyer.imageLoader
+        loader?.memoryCache?.clear()
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { loader?.diskCache?.clear() }
+            reloadContent()
+        }
+    }
+
+    private fun reloadContent() {
+        foyer.cacheDir.listFiles()?.filter { it.name == "tmdb.json" || it.name.startsWith("browse_") }?.forEach { it.delete() }
+        rows = emptyMap(); rowsState = emptyMap(); browseHero = emptyMap()
+        detailCache.clear()
+        hero = null; titles = emptyList()
+        artwork = ArtworkState.LOADING
+        loadTitles()
     }
 
     val hasArtwork: Boolean get() = foyer.tmdb.enabled
@@ -130,7 +338,10 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private fun key(t: Title) = "${t.type}:${t.id}"
 
     fun refreshApps() {
-        viewModelScope.launch { apps = withContext(Dispatchers.IO) { Apps.load(foyer) } }
+        viewModelScope.launch {
+            allApps = withContext(Dispatchers.IO) { Apps.load(foyer) }
+            apps = allApps.filter { it.pkg !in hiddenApps }
+        }
     }
 
     fun refreshWatchNext() {
@@ -194,5 +405,5 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun region(): String = Locale.getDefault().country.takeIf { it.length == 2 } ?: "US"
+    fun region(): String = regionOverride ?: Locale.getDefault().country.takeIf { it.length == 2 } ?: "US"
 }

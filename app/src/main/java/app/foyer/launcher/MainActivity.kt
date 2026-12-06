@@ -5,6 +5,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Bundle
+import androidx.compose.runtime.CompositionLocalProvider
+import app.foyer.launcher.ui.LocalTopNotice
+import app.foyer.launcher.ui.OnboardingScreen
+import app.foyer.launcher.ui.SettingsSection
+import app.foyer.launcher.ui.TopNotice
 import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
@@ -31,13 +36,22 @@ class MainActivity : ComponentActivity() {
 
         // A home screen never closes on Back; Back returns to Home from other screens.
         onBackPressedDispatcher.addCallback(this) {
-            if (vm.screen != Screen.HOME) vm.screen = Screen.HOME
+            if (!vm.showOnboarding && vm.screen != Screen.HOME) vm.screen = Screen.HOME
         }
 
         setContent {
             val profile = app.profile ?: return@setContent
             val loader = app.imageLoader ?: return@setContent
+            val notice = when {
+                vm.updateState == UpdateState.AVAILABLE -> TopNotice("Update ready") { vm.openSettings(SettingsSection.UPDATES) }
+                else -> null
+            }
             FroyerTheme {
+                if (vm.showOnboarding) {
+                    OnboardingScreen(vm)
+                    return@FroyerTheme
+                }
+                CompositionLocalProvider(LocalTopNotice provides notice) {
                 when (vm.screen) {
                     Screen.HOME -> HomeScreen(vm, profile, loader)
                     Screen.MOVIES -> BrowseScreen(vm, "movie", profile, loader)
@@ -45,6 +59,7 @@ class MainActivity : ComponentActivity() {
                     Screen.APPS -> AppsScreen(vm, profile)
                     Screen.LIBRARY -> LibraryScreen(vm, profile, loader)
                     Screen.SETTINGS -> SettingsScreen(vm, profile)
+                }
                 }
             }
         }
@@ -67,6 +82,12 @@ class MainActivity : ComponentActivity() {
         ContextCompat.registerReceiver(this, packageChanges, filter, ContextCompat.RECEIVER_EXPORTED)
         vm.refreshApps()
         vm.refreshWatchNext()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // The user may be back from turning on the Home button service or debugging.
+        vm.refreshSetup()
     }
 
     override fun onStop() {

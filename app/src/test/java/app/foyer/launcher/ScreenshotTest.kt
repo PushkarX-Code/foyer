@@ -25,8 +25,16 @@ import app.foyer.launcher.ui.BrowseContent
 import app.foyer.launcher.ui.LibraryContent
 import app.foyer.launcher.data.Row
 import app.foyer.launcher.ui.HomeContent
+import app.foyer.launcher.ui.OnboardingContent
+import app.foyer.launcher.ui.SettingsActions
 import app.foyer.launcher.ui.SettingsContent
-import app.foyer.launcher.ui.SettingsState
+import app.foyer.launcher.ui.SettingsModel
+import app.foyer.launcher.ui.SettingsSection
+import app.foyer.launcher.ui.SetupModel
+import app.foyer.launcher.system.HomeMode
+import app.foyer.launcher.system.Release
+import app.foyer.launcher.system.SystemSettings
+import app.foyer.launcher.system.TvInput
 import app.foyer.launcher.ui.HomeState
 import app.foyer.launcher.ui.FroyerTheme
 import coil3.ImageLoader
@@ -147,25 +155,45 @@ class ScreenshotTest {
         }
     }
 
-    @Test
-    fun settings() = paparazzi.snapshot {
-        Frame {
-            SettingsContent(
-                state = SettingsState(
-                    profile = profile(Tier.LITE),
-                    tierOverride = null,
-                    isHome = true,
-                    canChooseHome = false,
-                    watchNext = WatchNextAccess.BLOCKED,
-                    watchNextCount = 0,
-                    artwork = ArtworkState.READY,
-                    region = "IN",
-                    version = "0.1.3",
-                ),
-                onSetTier = {}, onChooseHome = {}, onOpenTvSettings = {}, onNavigate = {}, onSearch = {},
-            )
-        }
+    private fun settingsModel(proMessage: String? = null) = SettingsModel(
+        profile = profile(Tier.LITE), tierOverride = null,
+        homeMode = HomeMode.REDIRECT, redirectServiceOn = true, redirectEnabled = true,
+        proDisabled = emptySet(), proBusy = false, proMessage = proMessage,
+        showTitlesOnHome = true, showAppsOnHome = true,
+        apps = apps, hiddenApps = setOf("hbo", "crunchyroll"),
+        region = "IN", regionOverride = null,
+        inputs = listOf(TvInput("hdmi1", "HDMI 1"), TvInput("hdmi2", "HDMI 2 (ARC)"), TvInput("av", "AV")),
+        links = mapOf(
+            SettingsSection.DISPLAY to SystemSettings.display,
+            SettingsSection.NETWORK to SystemSettings.network + SystemSettings.accounts,
+            SettingsSection.REMOTES to SystemSettings.remotes,
+            SettingsSection.SYSTEM to SystemSettings.system,
+        ),
+        watchNext = WatchNextAccess.BLOCKED, watchNextCount = 0,
+        artwork = ArtworkState.READY, hasArtwork = true, myListCount = 7,
+        version = "0.1.12", updateState = UpdateState.AVAILABLE,
+        release = Release(14, "0.1.14", "x"), updateProgress = 0f, autoUpdateCheck = true,
+    )
+
+    private fun settings(section: SettingsSection) = paparazzi.snapshot {
+        Frame { SettingsContent(settingsModel(), object : SettingsActions {}, initialSection = section) }
     }
+
+    @Test fun settingsHome() = settings(SettingsSection.HOME)
+    @Test fun settingsApps() = settings(SettingsSection.APPS)
+    @Test fun settingsContent() = settings(SettingsSection.CONTENT)
+    @Test fun settingsInputs() = settings(SettingsSection.INPUTS)
+    @Test fun settingsDisplay() = settings(SettingsSection.DISPLAY)
+    @Test fun settingsUpdates() = settings(SettingsSection.UPDATES)
+    @Test fun settingsSystem() = settings(SettingsSection.SYSTEM)
+
+    private fun setup(step: Int, model: SetupModel) = paparazzi.snapshot {
+        Frame { OnboardingContent(model, {}, {}, {}, startStep = step) }
+    }
+
+    @Test fun setupWelcome() = setup(0, SetupModel(HomeMode.NONE, false, false, null))
+    @Test fun setupService() = setup(1, SetupModel(HomeMode.NONE, false, false, null))
+    @Test fun setupPro() = setup(2, SetupModel(HomeMode.REDIRECT, true, false, null))
 
     /** Real Movies-tab data saved from TMDB into FOYER_ART_DIR/movies.tsv. */
     private val movies by lazy {

@@ -77,6 +77,8 @@ fun HomeScreen(vm: HomeViewModel, profile: DeviceProfile, loader: ImageLoader) {
             homePresses = vm.homePresses,
             myList = vm.myList,
             tabs = if (vm.hasArtwork) AllTabs else AppsOnlyTabs,
+            showTitles = vm.showTitlesOnHome,
+            showApps = vm.showAppsOnHome,
         ),
         onToggleList = vm::toggleMyList,
         profile = profile,
@@ -101,6 +103,8 @@ data class HomeState(
     val homePresses: Int = 0,
     val myList: List<Title> = emptyList(),
     val tabs: List<Screen> = AllTabs,
+    val showTitles: Boolean = true,
+    val showApps: Boolean = true,
 )
 
 @Composable
@@ -120,7 +124,7 @@ fun HomeContent(
     val scope = rememberCoroutineScope()
     val primaryFocus = remember { FocusRequester() }
     val hero = state.hero
-    val showHero = state.artwork == ArtworkState.READY && hero != null
+    val showHero = state.showTitles && state.artwork == ArtworkState.READY && hero != null
 
     LaunchedEffect(state.homePresses, showHero, state.apps.isNotEmpty()) {
         scroll.scrollTo(0)
@@ -178,8 +182,10 @@ fun HomeContent(
                 Spacer(Modifier.height(18.dp))
             }
 
-            RowTitle("Your apps")
-            if (showHero) {
+            if (showHero && !state.showApps) {
+                // Apps row switched off in Settings.
+            } else if (showHero) {
+                RowTitle("Your apps")
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 48.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -189,7 +195,8 @@ fun HomeContent(
                     }
                 }
             } else {
-                // No artwork: the apps are the home screen, laid out as a grid.
+                // No artwork (or films switched off): the apps are the home screen, as a grid.
+                RowTitle("Your apps")
                 Column(
                     Modifier.padding(horizontal = 48.dp, vertical = 6.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),

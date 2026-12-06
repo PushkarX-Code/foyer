@@ -5,6 +5,8 @@
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- In-app updates from GitHub releases; Android asks the user to confirm each install. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Only used to test whether this TV shares "continue watching" data with launchers. -->
     <uses-permission android:name="com.android.providers.tv.permission.READ_EPG_DATA" />
 
@@ -23,6 +25,10 @@
         </intent>
         <intent>
             <action android:name="android.search.action.GLOBAL_SEARCH" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
         </intent>
     </queries>
 
@@ -54,5 +60,22 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name=".system.HomeRedirectService"
+            android:exported="false"
+            android:label="@string/redirect_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/home_redirect" />
+        </service>
+
+        <receiver
+            android:name=".system.UpdateResultReceiver"
+            android:exported="false" />
     </application>
 </manifest>

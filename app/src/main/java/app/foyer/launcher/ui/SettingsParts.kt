@@ -1,0 +1,166 @@
+package app.foyer.launcher.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.Icon
+import androidx.tv.material3.LocalContentColor
+import androidx.tv.material3.Surface
+import androidx.tv.material3.Text
+
+/** A short message in the top bar, such as "Update ready" or "Finish setup". */
+data class TopNotice(val text: String, val onClick: () -> Unit)
+
+val LocalTopNotice = compositionLocalOf<TopNotice?> { null }
+
+private val RowShape = RoundedCornerShape(12.dp)
+
+/** One line in Settings, styled like TV settings: white when focused. */
+@Composable
+fun SettingRow(
+    title: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    value: String? = null,
+    enabled: Boolean = true,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.fillMaxWidth().heightIn(min = 44.dp),
+        shape = ClickableSurfaceDefaults.shape(RowShape),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = Color.Transparent,
+            contentColor = Color.White,
+            focusedContainerColor = Color.White,
+            focusedContentColor = Color(0xFF111111),
+            disabledContainerColor = Color.Transparent,
+            disabledContentColor = Color.White.copy(alpha = 0.35f),
+        ),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.02f),
+    ) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                if (subtitle != null) {
+                    Spacer(Modifier.height(2.dp))
+                    Text(subtitle, fontSize = 11.sp, lineHeight = 15.sp, color = LocalContentColor.current.copy(alpha = 0.62f))
+                }
+            }
+            if (value != null) {
+                Spacer(Modifier.width(12.dp))
+                Text(value, fontSize = 12.sp, color = LocalContentColor.current.copy(alpha = 0.7f))
+            }
+            if (trailing != null) {
+                Spacer(Modifier.width(12.dp))
+                trailing()
+            }
+        }
+    }
+}
+
+@Composable
+fun ToggleRow(title: String, checked: Boolean, onToggle: (Boolean) -> Unit, subtitle: String? = null) {
+    SettingRow(title, onClick = { onToggle(!checked) }, subtitle = subtitle, trailing = { Toggle(checked) })
+}
+
+/** A choice in a list of options; [selected] shows a check. */
+@Composable
+fun OptionRow(title: String, selected: Boolean, onClick: () -> Unit, subtitle: String? = null) {
+    SettingRow(title, onClick, subtitle = subtitle, trailing = {
+        Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) {
+            if (selected) Icon(Icons.Check, contentDescription = "Selected", modifier = Modifier.size(16.dp))
+        }
+    })
+}
+
+@Composable
+private fun Toggle(on: Boolean) {
+    val track = if (on) Palette.Good else LocalContentColor.current.copy(alpha = 0.25f)
+    Box(
+        Modifier.width(32.dp).height(18.dp).background(track, RoundedCornerShape(50)).padding(2.dp),
+        contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
+    ) {
+        Box(Modifier.size(14.dp).background(Color.White, CircleShape))
+    }
+}
+
+@Composable
+fun SectionLabel(text: String) {
+    Text(
+        text,
+        modifier = Modifier.padding(start = 16.dp, top = 18.dp, bottom = 6.dp),
+        fontSize = 11.5.sp,
+        fontWeight = FontWeight.SemiBold,
+        color = Palette.Faint,
+    )
+}
+
+@Composable
+fun Note(text: String, modifier: Modifier = Modifier) {
+    Text(text, modifier = modifier.padding(horizontal = 16.dp, vertical = 6.dp), fontSize = 11.sp, lineHeight = 16.sp, color = Palette.Dim)
+}
+
+/** Big rounded button used on setup screens. */
+@Composable
+fun ActionButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, primary: Boolean = true) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier.height(38.dp),
+        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(50)),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = if (primary) Color.White.copy(alpha = 0.16f) else Color.Transparent,
+            contentColor = Color.White,
+            focusedContainerColor = Color.White,
+            focusedContentColor = Color(0xFF0B0B0B),
+        ),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.05f),
+    ) {
+        Box(Modifier.fillMaxHeight().padding(horizontal = 22.dp), contentAlignment = Alignment.Center) {
+            Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+@Composable
+fun NoticeChip(notice: TopNotice) {
+    Surface(
+        onClick = notice.onClick,
+        modifier = Modifier.height(26.dp),
+        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(50)),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = Palette.Accent.copy(alpha = 0.22f),
+            contentColor = Palette.Accent,
+            focusedContainerColor = Palette.Accent,
+            focusedContentColor = Color(0xFF1A1206),
+        ),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.06f),
+    ) {
+        Row(Modifier.fillMaxHeight().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+            Text(notice.text, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}

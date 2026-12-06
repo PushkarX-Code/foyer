@@ -23,7 +23,11 @@ jobs:
         env:
           TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
         run: ./gradlew assembleRelease
-      - run: cp app/build/outputs/apk/release/app-release.apk foyer.apk
+      - name: Prepare download and update files
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk foyer.apk
+          printf '{"versionCode": %s, "versionName": "0.1.%s", "apk": "foyer.apk"}\n' "$GITHUB_RUN_NUMBER" "$GITHUB_RUN_NUMBER" > version.json
+          cat version.json
       - uses: actions/upload-artifact@v4
         with:
           name: foyer-apk
@@ -34,6 +38,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest foyer.apk --target "$GITHUB_SHA" --latest \
+          gh release create latest foyer.apk version.json --target "$GITHUB_SHA" --latest \
             --title "Foyer build ${GITHUB_RUN_NUMBER}" \
             --notes "Built from ${GITHUB_SHA::7}. Install with the Downloader app on the TV."

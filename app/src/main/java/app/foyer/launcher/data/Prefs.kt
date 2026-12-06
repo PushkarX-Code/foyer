@@ -1,18 +1,59 @@
 package app.foyer.launcher.data
 
 import android.content.Context
+import androidx.core.content.edit
 import app.foyer.launcher.perf.Tier
 
 class Prefs(context: Context) {
-    /** The user's saved titles, newest first, as TMDB JSON. Never leaves the TV. */
-    var myList: String
-        get() = sp.getString("my_list", "[]") ?: "[]"
-        set(value) { sp.edit().putString("my_list", value).apply() }
-
     private val sp = context.getSharedPreferences("foyer", Context.MODE_PRIVATE)
 
     /** null means Auto. */
     var tierOverride: Tier?
         get() = sp.getString("tier", null)?.let { name -> Tier.entries.firstOrNull { it.name == name } }
-        set(value) { sp.edit().putString("tier", value?.name).apply() }
+        set(value) = sp.edit { putString("tier", value?.name) }
+
+    /** The user's saved titles, newest first, as TMDB JSON. Never leaves the TV. */
+    var myList: String
+        get() = sp.getString("my_list", "[]") ?: "[]"
+        set(value) = sp.edit { putString("my_list", value) }
+
+    /** First-run setup has been completed or skipped. */
+    var onboarded: Boolean
+        get() = sp.getBoolean("onboarded", false)
+        set(value) = sp.edit { putBoolean("onboarded", value) }
+
+    /** Home-button redirect is allowed to act (the accessibility service checks this). */
+    var redirectEnabled: Boolean
+        get() = sp.getBoolean("redirect", true)
+        set(value) = sp.edit { putBoolean("redirect", value) }
+
+    /** Packages Pro mode switched off, so Restore can switch exactly those back on. */
+    var proDisabled: Set<String>
+        get() = sp.getStringSet("pro_disabled", emptySet()).orEmpty()
+        set(value) = sp.edit { putStringSet("pro_disabled", value) }
+
+    var hiddenApps: Set<String>
+        get() = sp.getStringSet("hidden_apps", emptySet()).orEmpty()
+        set(value) = sp.edit { putStringSet("hidden_apps", value) }
+
+    var showTitlesOnHome: Boolean
+        get() = sp.getBoolean("home_titles", true)
+        set(value) = sp.edit { putBoolean("home_titles", value) }
+
+    var showAppsOnHome: Boolean
+        get() = sp.getBoolean("home_apps", true)
+        set(value) = sp.edit { putBoolean("home_apps", value) }
+
+    /** Two-letter country for streaming availability; null follows the TV's language setting. */
+    var regionOverride: String?
+        get() = sp.getString("region", null)
+        set(value) = sp.edit { putString("region", value) }
+
+    var autoUpdateCheck: Boolean
+        get() = sp.getBoolean("auto_update", true)
+        set(value) = sp.edit { putBoolean("auto_update", value) }
+
+    var lastUpdateCheck: Long
+        get() = sp.getLong("last_update_check", 0L)
+        set(value) = sp.edit { putLong("last_update_check", value) }
 }

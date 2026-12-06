@@ -1,0 +1,56 @@
+package app.foyer.launcher.system
+
+import android.accessibilityservice.AccessibilityService
+import android.content.Intent
+import android.os.SystemClock
+import android.view.accessibility.AccessibilityEvent
+import app.foyer.launcher.MainActivity
+import app.foyer.launcher.data.Prefs
+
+/**
+ * Sends the Home button and start-up to Froyer on TVs where another home screen is the
+ * default and can't be changed in settings (Google TV). It only reads which app just came to
+ * the front, never screen contents, and acts only when that app is the TV's own home screen.
+ */
+class HomeRedirectService : AccessibilityService() {
+
+    private lateinit var prefs: Prefs
+    private var homes: List<HomeActivity> = emptyList()
+    private var homesReadAt = 0L
+    private var lastRedirect = 0L
+
+    override fun onServiceConnected() {
+        prefs = Prefs(this)
+        refreshHomes()
+    }
+
+    private fun refreshHomes() {
+        homes = HomeSetup.replaceable(HomeSetup.otherHomes(this))
+        homesReadAt = SystemClock.elapsedRealtime()
+    }
+
+    override fun onAccessibilityEvent(event: AccessibilityEvent) {
+        if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
+        val pkg = event.packageName?.toString() ?: return
+        if (pkg == packageName || !::prefs.isInitialized || !prefs.redirectEnabled) return
+
+        // Home apps can be installed, updated or switched off while the service runs.
+        if (SystemClock.elapsedRealtime() - homesReadAt > 60_000) refreshHomes()
+        if (!HomeSetup.isHomeWindow(homes, pkg, event.className?.toString())) return
+
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastRedirect < 1_500) return
+        lastRedirect = now
+        try {
+            startActivity(
+                Intent(this, MainActivity::class.java)
+                    .addCategory(Intent.CATEGORY_HOME)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED),
+            )
+        } catch (_: Exception) {
+            // Never let a failed launch take the TV's home screen down with it.
+        }
+    }
+
+    override fun onInterrupt() = Unit
+}

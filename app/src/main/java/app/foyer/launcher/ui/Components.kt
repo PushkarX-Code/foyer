@@ -148,6 +148,10 @@ fun TopBar(current: Screen, onNavigate: (Screen) -> Unit, onSearch: () -> Unit, 
             }
         }
         Spacer(Modifier.weight(1f))
+        LocalTopNotice.current?.let { notice ->
+            NoticeChip(notice)
+            Spacer(Modifier.width(10.dp))
+        }
         GlassBox(Modifier.height(34.dp)) {
             Row(
                 Modifier.padding(start = 4.dp, end = 14.dp),

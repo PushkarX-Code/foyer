@@ -23,6 +23,8 @@ android {
         versionCode = (providers.environmentVariable("GITHUB_RUN_NUMBER").orNull?.toIntOrNull() ?: 1)
         versionName = "0.1." + (providers.environmentVariable("GITHUB_RUN_NUMBER").orNull ?: "dev")
         buildConfigField("String", "TMDB_TOKEN", "\"$tmdbToken\"")
+        // Where in-app updates come from: owner/repo of the GitHub releases.
+        buildConfigField("String", "UPDATE_REPO", "\"${providers.environmentVariable("GITHUB_REPOSITORY").getOrElse("PushkarX-Code/foyer")}\"")
     }
 
     // Development key only. Every build (local and CI) is signed with the same key so
@@ -79,8 +81,11 @@ dependencies {
     implementation("io.coil-kt.coil3:coil-network-okhttp:3.3.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+    // ADB client used by Pro mode to talk to the TV's own debugging service.
+    implementation("dev.mobile:dadb:1.2.10")
 
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 }
 
 // Screenshot tests read sample artwork from FOYER_ART_DIR when set (not committed:
