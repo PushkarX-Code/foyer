@@ -68,19 +68,22 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import app.foyer.launcher.data.AppRow
 import app.foyer.launcher.data.TvApp
+import app.foyer.launcher.data.Builtins
+import app.foyer.launcher.data.Files
+import app.foyer.launcher.data.Volume
 import app.foyer.launcher.system.SystemSettings.Net
 import app.foyer.launcher.system.TvInput
 import java.util.Date
 
 /** Dims the screen behind a panel and keeps the remote's focus inside the panel. */
 @Composable
-private fun Overlay(alignment: Alignment, scrim: Float = 0.5f, content: @Composable BoxScope.() -> Unit) {
+internal fun Overlay(alignment: Alignment, scrim: Float = 0.5f, content: @Composable BoxScope.() -> Unit) {
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = scrim)), contentAlignment = alignment) {
         content()
     }
 }
 
-private fun Modifier.trapFocus() = focusProperties { onExit = { cancelFocusChange() } }.focusGroup()
+internal fun Modifier.trapFocus() = focusProperties { onExit = { cancelFocusChange() } }.focusGroup()
 
 private val PanelColor = Color(0xFF121317)
 private val PanelShape = RoundedCornerShape(22.dp)
@@ -322,7 +325,8 @@ fun AppMenu(app: TvApp, anchor: Rect?, rows: List<AppRow>, canMove: Boolean, act
                 .border(2.dp, Color.White, shape),
             contentAlignment = Alignment.Center,
         ) {
-            if (app.isBanner) Image(app.art, app.label, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            if (Builtins.isBuiltin(app.pkg)) BuiltinBanner(app)
+            else if (app.isBanner) Image(app.art, app.label, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             else Image(app.art, app.label, Modifier.size(36.dp))
         }
 
@@ -353,9 +357,11 @@ fun AppMenu(app: TvApp, anchor: Rect?, rows: List<AppRow>, canMove: Boolean, act
                         if (canMove) MenuButton(Icons.Arrows, "Move", actions::move)
                         MenuButton(Icons.Rows, "Add to row", { page = MenuPage.ROWS }, chevron = true)
                         MenuButton(Icons.EyeOff, "Hide", actions::hide)
-                        MenuButton(Icons.Info, "App info", actions::info)
-                        Box(Modifier.padding(horizontal = 10.dp, vertical = 4.dp).fillMaxWidth().height(1.dp).background(Palette.Stroke))
-                        MenuButton(Icons.Trash, "Uninstall", actions::uninstall, danger = true)
+                        if (!Builtins.isBuiltin(app.pkg)) {
+                            MenuButton(Icons.Info, "App info", actions::info)
+                            Box(Modifier.padding(horizontal = 10.dp, vertical = 4.dp).fillMaxWidth().height(1.dp).background(Palette.Stroke))
+                            MenuButton(Icons.Trash, "Uninstall", actions::uninstall, danger = true)
+                        }
                     }
                     MenuPage.ROWS -> {
                         MenuButton(Icons.Back, "Back", { page = MenuPage.MAIN }, f)
@@ -376,10 +382,10 @@ fun AppMenu(app: TvApp, anchor: Rect?, rows: List<AppRow>, canMove: Boolean, act
 }
 
 private val MenuWidth = 208.dp
-private val MenuShape = RoundedCornerShape(18.dp)
+internal val MenuShape = RoundedCornerShape(18.dp)
 
 @Composable
-private fun MenuButton(
+internal fun MenuButton(
     icon: ImageVector,
     label: String,
     onClick: () -> Unit,
@@ -444,6 +450,56 @@ private fun NewRowField(field: FocusRequester, onDone: (String) -> Unit) {
             )
         }
         MenuButton(Icons.Check, "Create row", { keyboard?.hide(); onDone(name) })
+    }
+}
+
+class MenuItem(val icon: ImageVector, val label: String, val danger: Boolean = false, val onClick: () -> Unit)
+
+/** A short centred list of actions with a title, for files and other items. */
+@Composable
+fun ActionMenu(title: String, items: List<MenuItem>) {
+    val first = remember { FocusRequester() }
+    LaunchedEffect(Unit) { first.requestFocusWhenReady() }
+    Overlay(Alignment.Center, scrim = 0.62f) {
+        Column(
+            Modifier.width(260.dp).shadow(30.dp, MenuShape).background(Color(0xFF1C1D22), MenuShape)
+                .border(1.dp, Palette.Stroke, MenuShape).padding(6.dp).trapFocus(),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(title, Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp), fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold, color = Palette.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            items.forEachIndexed { i, it ->
+                MenuButton(it.icon, it.label, it.onClick, if (i == 0) Modifier.focusRequester(first) else Modifier, danger = it.danger)
+            }
+        }
+    }
+}
+
+/** A USB drive was connected while Froyer is on screen. */
+@Composable
+fun UsbPopup(volume: Volume, onOpen: () -> Unit, onDismiss: () -> Unit) {
+    val first = remember { FocusRequester() }
+    LaunchedEffect(Unit) { first.requestFocusWhenReady() }
+    LaunchedEffect(volume) { kotlinx.coroutines.delay(20_000); onDismiss() }
+    Overlay(Alignment.Center, scrim = 0.55f) {
+        Column(
+            Modifier.width(380.dp).shadow(30.dp, PanelShape).background(PanelColor, PanelShape)
+                .border(1.dp, Palette.Stroke, PanelShape).padding(22.dp).trapFocus(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(Modifier.size(48.dp).background(Color.White.copy(alpha = 0.1f), androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
+                Icon(Icons.Usb, contentDescription = null, modifier = Modifier.size(22.dp))
+            }
+            Spacer(Modifier.height(12.dp))
+            Text(volume.name, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text("${Files.size(volume.free)} free of ${Files.size(volume.total)}",
+                fontSize = 11.5.sp, color = Palette.Dim)
+            Spacer(Modifier.height(18.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                CardPill("Open", Icons.Folder, primary = true, onClick = onOpen, modifier = Modifier.focusRequester(first))
+                CardPill("Not now", null, primary = false, onClick = onDismiss)
+            }
+        }
     }
 }
 

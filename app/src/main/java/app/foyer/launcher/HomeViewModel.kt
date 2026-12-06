@@ -11,6 +11,12 @@ import app.foyer.launcher.data.Apps
 import app.foyer.launcher.screensaver.AmbientActivity
 import app.foyer.launcher.screensaver.AmbientStyle
 import app.foyer.launcher.data.Arrange
+import app.foyer.launcher.data.Builtins
+import app.foyer.launcher.data.Entry
+import app.foyer.launcher.data.Files
+import app.foyer.launcher.data.Kind
+import app.foyer.launcher.data.Volume
+import app.foyer.launcher.ui.FilesState
 import app.foyer.launcher.data.Row
 import app.foyer.launcher.data.Services
 import app.foyer.launcher.data.Title
@@ -43,7 +49,7 @@ import app.foyer.launcher.ui.SettingsSection
 import org.json.JSONArray
 import java.util.Locale
 
-enum class Screen { HOME, MOVIES, SHOWS, APPS, LIBRARY, SETTINGS, SEARCH }
+enum class Screen { HOME, MOVIES, SHOWS, APPS, LIBRARY, SETTINGS, SEARCH, FILES, TVINFO, APPMANAGER }
 
 enum class ArtworkState { LOADING, READY, NO_KEY, FAILED }
 
@@ -551,7 +557,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Opens an app and remembers it for Recently used (on this TV only). */
     fun launchApp(pkg: String) {
-        if (Apps.launch(foyer, pkg)) {
+        if (if (Builtins.isBuiltin(pkg)) openBuiltin(pkg) else Apps.launch(foyer, pkg)) {
             foyer.prefs.launches = Arrange.recordLaunch(foyer.prefs.launches, pkg, System.currentTimeMillis())
             rebuildApps()
         }
@@ -633,6 +639,116 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun openInput(input: TvInput) { SystemSettings.openInput(foyer, input) }
+
+    /* ---------- Built-in tools ---------- */
+
+    private fun openBuiltin(pkg: String): Boolean {
+        when (pkg) {
+            Builtins.FILES -> openFiles(null)
+            Builtins.INFO -> screen = Screen.TVINFO
+            Builtins.MANAGER -> screen = Screen.APPMANAGER
+            else -> return false
+        }
+        return true
+    }
+
+    /* ---------- Files and USB drives ---------- */
+
+    var files by mutableStateOf(FilesState(false, emptyList(), null, null, emptyList()))
+        private set
+    /** A USB drive was just connected (shown as a pop-up while Froyer is on screen). */
+    var usbMounted by mutableStateOf<Volume?>(null)
+        private set
+
+    /** Opens Files on [volumeRoot] (a USB drive), or where it was last. */
+    fun openFiles(volumeRoot: java.io.File?) {
+        screen = Screen.FILES
+        usbMounted = null
+        refreshFiles(volumeRoot)
+    }
+
+    fun refreshFiles(volumeRoot: java.io.File? = null) {
+        viewModelScope.launch {
+            val can = Files.canReadAll(foyer)
+            val vols = withContext(Dispatchers.IO) { Files.volumes(foyer) }
+            val vol = vols.firstOrNull { it.root == volumeRoot } ?: vols.firstOrNull { it.root == files.volume?.root } ?: vols.firstOrNull()
+            val dir = files.dir?.takeIf { volumeRoot == null && vol != null && it.path.startsWith(vol.root.path) && it.exists() } ?: vol?.root
+            files = files.copy(canRead = can, volumes = vols, volume = vol, dir = dir,
+                entries = if (can && dir != null) withContext(Dispatchers.IO) { Files.list(dir) } else emptyList())
+        }
+    }
+
+    fun openVolume(v: Volume) {
+        files = files.copy(volume = v, dir = v.root)
+        listDir(v.root)
+    }
+
+    private fun listDir(dir: java.io.File) {
+        viewModelScope.launch {
+            val list = withContext(Dispatchers.IO) { Files.list(dir) }
+            files = files.copy(dir = dir, entries = list)
+        }
+    }
+
+    fun openEntry(e: Entry) {
+        if (e.kind == Kind.FOLDER) { listDir(e.file); return }
+        if (!Files.open(foyer, e.file)) {
+            files = files.copy(message = when (e.kind) {
+                Kind.VIDEO -> "No video player on this TV. VLC is free on the Play Store."
+                Kind.AUDIO -> "No music player on this TV. VLC is free on the Play Store."
+                else -> "No app on this TV can open ${e.name.substringAfterLast('.', "this file")} files."
+            })
+            if (e.kind == Kind.VIDEO || e.kind == Kind.AUDIO) Apps.openStorePage(foyer, "org.videolan.vlc")
+        }
+    }
+
+    fun filesUp() {
+        val dir = files.dir ?: return
+        if (dir == files.volume?.root) return
+        dir.parentFile?.let(::listDir)
+    }
+
+    fun deleteEntry(e: Entry) {
+        viewModelScope.launch {
+            val ok = withContext(Dispatchers.IO) { runCatching { e.file.delete() }.getOrDefault(false) }
+            files = files.copy(message = if (ok) null else "Couldn't delete ${e.name}.")
+            files.dir?.let(::listDir)
+        }
+    }
+
+    /** Access to every folder: the TV's own setting where it has one, otherwise through debugging. */
+    fun allowFileAccess() {
+        Files.accessSettings(foyer)?.let { Apps.start(foyer, it.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); return }
+        if (proBusy) return
+        proBusy = true
+        files = files.copy(message = "Look at the TV: if it asks to allow debugging, choose Always allow, then OK.")
+        viewModelScope.launch {
+            val r = ProMode.grantAllFiles(foyer)
+            files = files.copy(message = when {
+                r is ProMode.Outcome.Done -> null
+                (r as ProMode.Outcome.Failed).problem == ProMode.Problem.DEBUGGING_OFF ->
+                    "This TV hides the setting. Turn on USB debugging in Developer options, then try again."
+                else -> "The TV didn't allow it. Try again and choose Always allow."
+            })
+            proBusy = false
+            refreshFiles()
+        }
+    }
+
+    fun onUsbMounted(root: java.io.File) {
+        viewModelScope.launch {
+            val v = withContext(Dispatchers.IO) { Files.volumes(foyer) }.firstOrNull { it.root == root && it.removable }
+            if (v != null && screen != Screen.FILES) usbMounted = v
+            if (screen == Screen.FILES) refreshFiles()
+        }
+    }
+
+    fun onUsbRemoved() {
+        usbMounted = null
+        if (screen == Screen.FILES) refreshFiles()
+    }
+
+    fun dismissUsb() { usbMounted = null }
 
     /* ---------- Screensaver ---------- */
 

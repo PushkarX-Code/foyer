@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Files opens anything on the TV's storage or a USB drive (under /storage) in another app. -->
+<paths>
+    <root-path name="storage" path="/storage" />
+    <external-path name="tv" path="." />
+</paths>

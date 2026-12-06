@@ -12,6 +12,11 @@ import app.foyer.launcher.ui.QuickEntry
 import app.foyer.launcher.ui.AppMenu
 import app.foyer.launcher.ui.AppMenuActions
 import app.foyer.launcher.ui.MoveHint
+import app.foyer.launcher.ui.FilesContent
+import app.foyer.launcher.ui.FilesActions
+import app.foyer.launcher.ui.UsbPopup
+import app.foyer.launcher.data.Volume
+import app.foyer.launcher.data.Entry
 import app.foyer.launcher.ui.QuickSettings
 import app.foyer.launcher.system.Startup
 import app.foyer.launcher.ui.OnboardingScreen
@@ -37,6 +42,14 @@ class MainActivity : ComponentActivity() {
 
     private val packageChanges = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) = vm.refreshApps()
+    }
+
+    /** USB drives plugged in or out while Froyer is on screen. */
+    private val usbChanges = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val path = intent.data?.path ?: return
+            if (intent.action == Intent.ACTION_MEDIA_MOUNTED) vm.onUsbMounted(java.io.File(path)) else vm.onUsbRemoved()
+        }
     }
 
     private lateinit var app: FoyerApp
@@ -67,6 +80,7 @@ class MainActivity : ComponentActivity() {
             when {
                 vm.showOnboarding -> Unit
                 vm.quickOpen -> vm.closeQuick()
+                vm.usbMounted != null -> vm.dismissUsb()
                 vm.menuApp != null -> vm.closeAppMenu()
                 vm.movingPkg != null -> vm.endMove()
                 vm.screen != Screen.HOME -> vm.screen = Screen.HOME
@@ -101,7 +115,17 @@ class MainActivity : ComponentActivity() {
                     Screen.LIBRARY -> LibraryScreen(vm, profile, loader)
                     Screen.SETTINGS -> SettingsScreen(vm, profile)
                     Screen.SEARCH -> SearchScreen(vm, profile, loader)
+                    Screen.FILES -> FilesContent(vm.files, object : FilesActions {
+                        override fun back() { vm.screen = Screen.HOME }
+                        override fun allowAccess() = vm.allowFileAccess()
+                        override fun openVolume(v: Volume) = vm.openVolume(v)
+                        override fun openEntry(e: Entry) = vm.openEntry(e)
+                        override fun up() = vm.filesUp()
+                        override fun delete(e: Entry) = vm.deleteEntry(e)
+                    }, loader)
+                    Screen.TVINFO, Screen.APPMANAGER -> HomeScreen(vm, profile, loader)
                 }
+                vm.usbMounted?.let { v -> UsbPopup(v, { vm.openFiles(v.root) }, vm::dismissUsb) }
                 vm.menuApp?.let { app ->
                     AppMenu(app, vm.menuAnchor, vm.appRows, vm.menuCanMove, object : AppMenuActions {
                         override fun open() = vm.openMenuApp()
@@ -168,6 +192,15 @@ class MainActivity : ComponentActivity() {
             addDataScheme("package")
         }
         ContextCompat.registerReceiver(this, packageChanges, filter, ContextCompat.RECEIVER_EXPORTED)
+        val media = IntentFilter().apply {
+            addAction(Intent.ACTION_MEDIA_MOUNTED)
+            addAction(Intent.ACTION_MEDIA_REMOVED)
+            addAction(Intent.ACTION_MEDIA_UNMOUNTED)
+            addAction(Intent.ACTION_MEDIA_EJECT)
+            addDataScheme("file")
+        }
+        ContextCompat.registerReceiver(this, usbChanges, media, ContextCompat.RECEIVER_EXPORTED)
+        if (vm.screen == Screen.FILES) vm.refreshFiles()
         vm.refreshApps()
         vm.refreshWatchNext()
     }
@@ -187,7 +220,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
-        if (!safe) unregisterReceiver(packageChanges)
+        if (!safe) { unregisterReceiver(packageChanges); unregisterReceiver(usbChanges) }
         super.onStop()
     }
 }

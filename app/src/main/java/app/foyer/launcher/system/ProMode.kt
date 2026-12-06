@@ -96,6 +96,13 @@ object ProMode {
         if (me in now) Outcome.Done(emptyList()) else Outcome.Failed(Problem.REFUSED, now)
     }
 
+    /** "All files access" for Files, on TVs that hide that setting. */
+    suspend fun grantAllFiles(context: Context): Outcome = withAdb(context) { adb ->
+        val r = adb.shell("appops set --uid ${context.packageName} MANAGE_EXTERNAL_STORAGE allow")
+        if (app.foyer.launcher.data.Files.canReadAll(context)) Outcome.Done(emptyList())
+        else Outcome.Failed(Problem.REFUSED, r.allOutput)
+    }
+
     /** Sends the remote's sleep key. Only used once the TV already trusts Froyer's key. */
     suspend fun sleep(context: Context): Outcome = withAdb(context) { adb ->
         adb.shell("input keyevent KEYCODE_SLEEP")

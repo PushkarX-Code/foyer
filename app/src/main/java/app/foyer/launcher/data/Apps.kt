@@ -35,7 +35,8 @@ object Apps {
             }
             out += app
         }
-        return out.sortedWith(compareBy<TvApp> { Services.rank(it.pkg) }.thenBy { it.label.lowercase() })
+        // Froyer's own tools follow the TV's apps until the user moves them.
+        return out.sortedWith(compareBy<TvApp> { Services.rank(it.pkg) }.thenBy { it.label.lowercase() }) + Builtins.all
     }
 
     @Suppress("DEPRECATION")

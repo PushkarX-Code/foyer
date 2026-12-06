@@ -57,6 +57,7 @@ import app.foyer.launcher.Screen
 import app.foyer.launcher.data.Title
 import app.foyer.launcher.data.TmdbImages
 import app.foyer.launcher.data.TvApp
+import app.foyer.launcher.data.Builtins
 import app.foyer.launcher.perf.DeviceProfile
 import coil3.ImageLoader
 import coil3.compose.AsyncImage
@@ -72,6 +73,7 @@ val AppsOnlyTabs = listOf(Screen.HOME, Screen.APPS, Screen.LIBRARY)
 private fun tabLabel(s: Screen) = when (s) {
     Screen.HOME -> "Home"; Screen.MOVIES -> "Movies"; Screen.SHOWS -> "Shows"
     Screen.APPS -> "Apps"; Screen.LIBRARY -> "Library"; Screen.SETTINGS -> "Settings"; Screen.SEARCH -> "Search"
+    Screen.FILES -> "Files"; Screen.TVINFO -> "TV info"; Screen.APPMANAGER -> "App manager"
 }
 
 @Composable
@@ -237,7 +239,9 @@ fun AppTile(
             focusedBorder = Border(BorderStroke(2.dp, Palette.Accent), shape = shape),
         ) else focusBorder(shape),
     ) {
-        if (app.isBanner) {
+        if (Builtins.isBuiltin(app.pkg)) {
+            BuiltinBanner(app)
+        } else if (app.isBanner) {
             Image(app.art, app.label, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         } else {
             Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
@@ -250,6 +254,25 @@ fun AppTile(
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
                 Icon(Icons.Arrows, contentDescription = "Moving ${app.label}", modifier = Modifier.size(26.dp), tint = Color.White)
             }
+        }
+    }
+}
+
+/** Froyer's own tools get a designed banner: a deep colour, the tool's icon and its name. */
+@Composable
+fun BuiltinBanner(app: TvApp) {
+    val (icon, top, bottom) = when (app.pkg) {
+        Builtins.FILES -> Triple(Icons.Folder, Color(0xFF2B5BD7), Color(0xFF14286B))
+        Builtins.BROWSER -> Triple(Icons.Globe, Color(0xFF138A8A), Color(0xFF0A3F49))
+        Builtins.INFO -> Triple(Icons.Tv, Color(0xFF6A4BD8), Color(0xFF2B1A66))
+        Builtins.MANAGER -> Triple(Icons.Package, Color(0xFFD9822B), Color(0xFF6B320F))
+        else -> Triple(Icons.Quick, Color(0xFF3A3D46), Color(0xFF1A1C22))
+    }
+    Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(top, bottom))), contentAlignment = Alignment.Center) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp), tint = Color.White)
+            Spacer(Modifier.width(10.dp))
+            Text(app.label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
         }
     }
 }

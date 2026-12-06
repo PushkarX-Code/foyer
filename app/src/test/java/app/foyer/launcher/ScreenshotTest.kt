@@ -372,4 +372,47 @@ class ScreenshotTest {
             SettingsContent(settingsModel().copy(ambientPreview = "https://x/hero_dune.jpg", weatherCity = "Delhi"), object : SettingsActions {}, initialSection = SettingsSection.SCREENSAVER)
         }
     }
+
+    /* ---------- Step 4: tools ---------- */
+
+    private val usb = app.foyer.launcher.data.Volume("SanDisk Ultra", File("/storage/usb"), true, 21L shl 30, 29L shl 30)
+    private val tvVol = app.foyer.launcher.data.Volume("This TV", File("/storage/emulated/0"), false, 2L shl 30, 6L shl 30)
+
+    private fun entry(name: String, kind: app.foyer.launcher.data.Kind, size: Long = 0, children: Int = 0) =
+        app.foyer.launcher.data.Entry(File("/storage/usb/Movies/$name"), name, kind, size, 1_733_000_000_000, children)
+
+    @Test fun filesList() = paparazzi.snapshot {
+        Frame {
+            app.foyer.launcher.ui.FilesContent(
+                app.foyer.launcher.ui.FilesState(true, listOf(tvVol, usb), usb, File("/storage/usb/Movies"), listOf(
+                    entry("2024", app.foyer.launcher.data.Kind.FOLDER, children = 12),
+                    entry("Holidays", app.foyer.launcher.data.Kind.FOLDER, children = 48),
+                    entry("Dune Part Two.mkv", app.foyer.launcher.data.Kind.VIDEO, 4_400_000_000),
+                    entry("Interstellar.mp4", app.foyer.launcher.data.Kind.VIDEO, 2_900_000_000),
+                    entry("Beach sunset.jpg", app.foyer.launcher.data.Kind.IMAGE, 3_400_000),
+                    entry("Soundtrack.flac", app.foyer.launcher.data.Kind.AUDIO, 38_000_000),
+                    entry("VLC.apk", app.foyer.launcher.data.Kind.APK, 41_000_000),
+                )),
+                object : app.foyer.launcher.ui.FilesActions {}, null,
+            )
+        }
+    }
+
+    @Test fun filesNoAccess() = paparazzi.snapshot {
+        Frame {
+            app.foyer.launcher.ui.FilesContent(app.foyer.launcher.ui.FilesState(false, listOf(tvVol, usb), tvVol, tvVol.root, emptyList()),
+                object : app.foyer.launcher.ui.FilesActions {}, null)
+        }
+    }
+
+    @Test fun usbPopup() = paparazzi.snapshot {
+        Frame {
+            FullHome(fullState().copy(apps = apps + app.foyer.launcher.data.Builtins.all))
+            app.foyer.launcher.ui.UsbPopup(usb, {}, {})
+        }
+    }
+
+    @Test fun appsWithTools() = paparazzi.snapshot {
+        Frame { AppsContent(apps + app.foyer.launcher.data.Builtins.all, profile(Tier.LITE), {}, {}, {}) }
+    }
 }
