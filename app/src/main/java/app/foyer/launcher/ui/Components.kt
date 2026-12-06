@@ -62,7 +62,7 @@ val AppsOnlyTabs = listOf(Screen.HOME, Screen.APPS, Screen.LIBRARY)
 
 private fun tabLabel(s: Screen) = when (s) {
     Screen.HOME -> "Home"; Screen.MOVIES -> "Movies"; Screen.SHOWS -> "Shows"
-    Screen.APPS -> "Apps"; Screen.LIBRARY -> "Library"; Screen.SETTINGS -> "Settings"
+    Screen.APPS -> "Apps"; Screen.LIBRARY -> "Library"; Screen.SETTINGS -> "Settings"; Screen.SEARCH -> "Search"
 }
 
 @Composable

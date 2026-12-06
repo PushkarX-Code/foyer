@@ -9,6 +9,7 @@ import app.foyer.launcher.data.Prefs
 import app.foyer.launcher.data.Tmdb
 import app.foyer.launcher.perf.DeviceProfile
 import app.foyer.launcher.perf.Tier
+import app.foyer.launcher.system.CrashGuard
 import coil3.ImageLoader
 import coil3.disk.DiskCache
 import coil3.memory.MemoryCache
@@ -33,8 +34,12 @@ class FoyerApp : Application() {
     var imageLoader by mutableStateOf<ImageLoader?>(null)
         private set
 
+    lateinit var crashGuard: CrashGuard
+        private set
+
     override fun onCreate() {
         super.onCreate()
+        crashGuard = CrashGuard(this).also { it.install() }
         prefs = Prefs(this)
         http = OkHttpClient.Builder()
             .connectTimeout(10, TimeUnit.SECONDS)

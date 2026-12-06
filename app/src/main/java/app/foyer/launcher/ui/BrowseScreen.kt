@@ -54,7 +54,7 @@ fun BrowseScreen(vm: HomeViewModel, type: String, profile: DeviceProfile, loader
         onPerform = vm::perform,
         onToggleList = vm::toggleMyList,
         onNavigate = { vm.screen = it },
-        onSearch = { Apps.openSearch(ctx) },
+        onSearch = { vm.openSearch(voice = false) },
     )
 }
 

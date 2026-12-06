@@ -45,6 +45,8 @@ import app.foyer.launcher.data.TvApp
 import app.foyer.launcher.data.WatchNextAccess
 import app.foyer.launcher.perf.DeviceProfile
 import app.foyer.launcher.perf.Tier
+import app.foyer.launcher.system.CompatReport
+import app.foyer.launcher.system.Detail
 import app.foyer.launcher.system.HomeMode
 import app.foyer.launcher.system.Release
 import app.foyer.launcher.system.SystemLink
@@ -94,6 +96,10 @@ data class SettingsModel(
     val release: Release?,
     val updateProgress: Float,
     val autoUpdateCheck: Boolean,
+    val deviceDetails: List<Detail> = emptyList(),
+    val report: String = "",
+    val reportUrl: String = "",
+    val safetyOff: Map<String, String> = emptyMap(),
 )
 
 /** What Settings can do. Defaults do nothing, so tests only override what they need. */
@@ -142,6 +148,7 @@ fun SettingsScreen(vm: HomeViewModel, profile: DeviceProfile) {
         )
     }
     val inputs = remember { SystemSettings.inputs(ctx) }
+    val report = remember(vm.homeMode, vm.redirectServiceOn, vm.proMessage, vm.proDisabled, vm.safetyOff) { vm.reportText() }
     val model = SettingsModel(
         profile = profile,
         tierOverride = app.prefs.tierOverride,
@@ -169,6 +176,10 @@ fun SettingsScreen(vm: HomeViewModel, profile: DeviceProfile) {
         release = vm.release,
         updateProgress = vm.updateProgress,
         autoUpdateCheck = vm.autoUpdateCheck,
+        deviceDetails = remember { vm.deviceDetails() },
+        report = report,
+        reportUrl = remember(report) { CompatReport.issueUrl(report, android.os.Build.MODEL) },
+        safetyOff = vm.safetyOff,
     )
     val actions = remember(vm) {
         object : SettingsActions {
@@ -191,7 +202,7 @@ fun SettingsScreen(vm: HomeViewModel, profile: DeviceProfile) {
             override fun clearMyList() = vm.clearMyList()
             override fun clearCaches() = vm.clearCaches()
             override fun navigate(screen: Screen) { vm.screen = screen }
-            override fun search() { Apps.openSearch(ctx) }
+            override fun search() { vm.openSearch(voice = false) }
         }
     }
     SettingsContent(model, actions, tabs = if (vm.hasArtwork) AllTabs else AppsOnlyTabs, initialSection = vm.settingsSection)
@@ -399,15 +410,27 @@ private fun PrivacySection(m: SettingsModel, a: SettingsActions) {
 
 @Composable
 private fun AboutSection(m: SettingsModel) {
-    SettingRow("Version", {}, value = m.version)
+    var showReport by remember { mutableStateOf(false) }
+    SectionLabel("This TV")
+    m.deviceDetails.forEach { d -> SettingRow(d.label, {}, value = d.value) }
     SettingRow("Artwork", {}, value = when (m.artwork) {
         ArtworkState.READY -> "Connected"
         ArtworkState.LOADING -> "Loading"
         ArtworkState.NO_KEY -> "Not set up in this build"
         ArtworkState.FAILED -> "Can't reach TMDB"
     })
-    SettingRow("Low-memory TV", {}, value = if (m.profile.lowRamFlag) "Yes" else "No")
+    if (m.safetyOff.isNotEmpty()) {
+        SettingRow("Switched off for this TV model", {}, value = m.safetyOff.keys.joinToString(),
+            subtitle = m.safetyOff.values.filter { it.isNotBlank() }.joinToString(" ").ifBlank { null })
+    }
+    SectionLabel("Help us support more TVs")
+    SettingRow(
+        if (showReport) "Hide compatibility report" else "Send a compatibility report",
+        { showReport = !showReport },
+        subtitle = "Shows exactly what it contains first. You send it from your phone by scanning a code.",
+    )
+    if (showReport) ReportPanel(m.report, m.reportUrl, Modifier.padding(start = 16.dp, top = 10.dp, bottom = 10.dp))
     Spacer(Modifier.height(8.dp))
     Note("Film and series data and artwork from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.")
-    Note("Made with Jetpack Compose for TV, Coil, OkHttp, dadb and the Inter typeface (SIL Open Font License).")
+    Note("Made with Jetpack Compose for TV, Coil, OkHttp, dadb, ZXing and the Inter typeface (SIL Open Font License).")
 }

@@ -20,6 +20,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import app.foyer.launcher.system.CheckResult
+import app.foyer.launcher.system.CompatReport
+import app.foyer.launcher.system.Detail
+import app.foyer.launcher.system.DeviceInfo
+import app.foyer.launcher.system.SafetyRules
 import app.foyer.launcher.system.HomeMode
 import app.foyer.launcher.system.HomeSetup
 import app.foyer.launcher.system.ProMode
@@ -29,7 +33,7 @@ import app.foyer.launcher.ui.SettingsSection
 import org.json.JSONArray
 import java.util.Locale
 
-enum class Screen { HOME, MOVIES, SHOWS, APPS, LIBRARY, SETTINGS }
+enum class Screen { HOME, MOVIES, SHOWS, APPS, LIBRARY, SETTINGS, SEARCH }
 
 enum class ArtworkState { LOADING, READY, NO_KEY, FAILED }
 
@@ -131,6 +135,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         refreshWatchNext()
         myList = runCatching { foyer.tmdb.parse(JSONArray(foyer.prefs.myList)) }.getOrDefault(emptyList())
         refreshSetup()
+        refreshSafety()
         viewModelScope.launch {
             Updater.installStatus.collect { status ->
                 if (status != null && updateState == UpdateState.INSTALLING) {
@@ -142,6 +147,83 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             checkForUpdate(manual = false)
         }
     }
+
+    /* ---------- Search ---------- */
+
+    var query by mutableStateOf("")
+        private set
+    var searchTitles by mutableStateOf<List<Title>>(emptyList())
+        private set
+    var searching by mutableStateOf(false)
+        private set
+    /** The remote's mic button asked for voice search; the search screen consumes it once. */
+    var voicePending by mutableStateOf(false)
+        private set
+
+    fun consumeVoiceRequest(): Boolean = voicePending.also { voicePending = false }
+    private var searchJob: Job? = null
+
+    fun openSearch(voice: Boolean) {
+        screen = Screen.SEARCH
+        if (voice) voicePending = true
+    }
+
+    fun onQuery(q: String) {
+        query = q
+        searchJob?.cancel()
+        if (q.trim().length < 2 || !foyer.tmdb.enabled) {
+            searchTitles = emptyList(); searching = false
+            return
+        }
+        searching = true
+        searchJob = viewModelScope.launch {
+            delay(350) // wait for typing to pause
+            searchTitles = runCatching { foyer.tmdb.search(q) }.getOrDefault(emptyList())
+            searching = false
+        }
+    }
+
+    /** Installed apps whose name matches, best matches (name starts with the query) first. */
+    fun searchApps(q: String = query): List<TvApp> {
+        val t = q.trim().lowercase()
+        if (t.isEmpty()) return emptyList()
+        return apps.filter { t in it.label.lowercase() }.sortedBy { if (it.label.lowercase().startsWith(t)) 0 else 1 }
+    }
+
+    fun searchMyList(q: String = query): List<Title> {
+        val t = q.trim().lowercase()
+        return if (t.isEmpty()) emptyList() else myList.filter { t in it.name.lowercase() }
+    }
+
+    /* ---------- Safety list and device details ---------- */
+
+    private val safetyFile = java.io.File(foyer.filesDir, "safety.json")
+    /** Features the remote safety list switched off on this TV, with the reason. */
+    var safetyOff by mutableStateOf(SafetyRules.disabled(SafetyRules.cached(safetyFile), DeviceInfo.current()))
+        private set
+
+    private fun refreshSafety() {
+        viewModelScope.launch {
+            safetyOff = SafetyRules.disabled(SafetyRules.refresh(foyer.http, safetyFile), DeviceInfo.current())
+        }
+    }
+
+    fun deviceDetails(): List<Detail> = CompatReport.deviceDetails(foyer)
+
+    fun reportText(): String = CompatReport.text(
+        foyer,
+        listOf(
+            Detail("Home", homeMode.name.lowercase()),
+            Detail("Home button service", if (redirectServiceOn) "on" else "off"),
+            Detail("Other home screens", HomeSetup.otherHomes(foyer).joinToString { "${it.pkg}/${it.cls.substringAfterLast('.')}" }),
+            Detail("Pro mode switched off", proDisabled.joinToString().ifEmpty { "nothing" }),
+            Detail("Pro mode result", proMessage ?: "not run"),
+            Detail("Continue watching", watchNext.access.name.lowercase()),
+            Detail("Performance mode", foyer.profile?.tier?.label ?: "?"),
+            Detail("Safety rules active", safetyOff.keys.joinToString().ifEmpty { "none" }),
+        ),
+        foyer.crashGuard.lastCrash,
+    )
 
     /* ---------- Setup: default home ---------- */
 
@@ -166,7 +248,13 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         redirectEnabled = on
     }
 
-    fun runProMode() = proRun { ProMode.makeDefault(foyer, foyer.prefs) }
+    fun runProMode() {
+        safetyOff["proMode"]?.let { note ->
+            proMessage = "Pro mode is switched off for this TV model. ${note.ifBlank { "It caused problems on TVs like this one." }}"
+            return
+        }
+        proRun { ProMode.makeDefault(foyer, foyer.prefs) }
+    }
 
     fun restoreTvHome() = proRun { ProMode.restore(foyer, foyer.prefs) }
 

@@ -8,6 +8,8 @@ import android.os.Bundle
 import androidx.compose.runtime.CompositionLocalProvider
 import app.foyer.launcher.ui.LocalTopNotice
 import app.foyer.launcher.ui.OnboardingScreen
+import app.foyer.launcher.ui.SafeModeScreen
+import app.foyer.launcher.ui.SearchScreen
 import app.foyer.launcher.ui.SettingsSection
 import app.foyer.launcher.ui.TopNotice
 import androidx.activity.ComponentActivity
@@ -30,9 +32,28 @@ class MainActivity : ComponentActivity() {
         override fun onReceive(context: Context, intent: Intent) = vm.refreshApps()
     }
 
+    private lateinit var app: FoyerApp
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val markStable = Runnable { app.crashGuard.markStable() }
+    /** Safe mode: the view model and everything it loads are never touched. */
+    private var safe = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val app = application as FoyerApp
+        app = application as FoyerApp
+        safe = app.crashGuard.safeMode
+        if (safe) {
+            onBackPressedDispatcher.addCallback(this) { }
+            setContent {
+                FroyerTheme {
+                    SafeModeScreen(onTryAgain = {
+                        app.crashGuard.leaveSafeMode()
+                        recreate()
+                    })
+                }
+            }
+            return
+        }
 
         // A home screen never closes on Back; Back returns to Home from other screens.
         onBackPressedDispatcher.addCallback(this) {
@@ -59,6 +80,7 @@ class MainActivity : ComponentActivity() {
                     Screen.APPS -> AppsScreen(vm, profile)
                     Screen.LIBRARY -> LibraryScreen(vm, profile, loader)
                     Screen.SETTINGS -> SettingsScreen(vm, profile)
+                    Screen.SEARCH -> SearchScreen(vm, profile, loader)
                 }
                 }
             }
@@ -67,11 +89,27 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.hasCategory(Intent.CATEGORY_HOME)) vm.onHomePressed()
+        if (!safe && intent.hasCategory(Intent.CATEGORY_HOME)) vm.onHomePressed()
+    }
+
+    /** The remote's mic or search button: open Froyer search, already listening. */
+    override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean {
+        if (!safe && keyCode == android.view.KeyEvent.KEYCODE_SEARCH) {
+            vm.openSearch(voice = true)
+            return true
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
+    override fun onSearchRequested(): Boolean {
+        if (safe) return false
+        vm.openSearch(voice = true)
+        return true
     }
 
     override fun onStart() {
         super.onStart()
+        if (safe) return
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_PACKAGE_ADDED)
             addAction(Intent.ACTION_PACKAGE_REMOVED)
@@ -86,12 +124,20 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (safe) return
         // The user may be back from turning on the Home button service or debugging.
         vm.refreshSetup()
+        // Three trouble-free minutes on screen clears earlier crash records.
+        handler.postDelayed(markStable, 3 * 60_000L)
+    }
+
+    override fun onPause() {
+        handler.removeCallbacks(markStable)
+        super.onPause()
     }
 
     override fun onStop() {
-        unregisterReceiver(packageChanges)
+        if (!safe) unregisterReceiver(packageChanges)
         super.onStop()
     }
 }

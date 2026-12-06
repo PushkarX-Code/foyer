@@ -63,13 +63,20 @@ object ProMode {
         Outcome.Failed(Problem.REFUSED, "The TV kept its own home screen.")
     }
 
-    /** Switches back on exactly what Pro mode switched off. */
+    /**
+     * Hands Home back to the TV: switches on exactly what Pro mode switched off, gives up the
+     * home role and points Home at the TV's own home screen again.
+     */
     suspend fun restore(context: Context, prefs: Prefs): Outcome = withAdb(context) { adb ->
         val back = prefs.proDisabled.filter { pkg ->
             val r = adb.shell("pm enable $pkg")
             r.exitCode == 0 && "error" !in r.allOutput.lowercase()
         }
         prefs.proDisabled = prefs.proDisabled - back.toSet()
+        adb.shell("cmd role remove-role-holder --user 0 android.app.role.HOME ${context.packageName}")
+        HomeSetup.replaceable(HomeSetup.otherHomes(context)).firstOrNull()?.let { home ->
+            adb.shell("cmd package set-home-activity ${home.pkg}/${home.cls}")
+        }
         Outcome.Done(back)
     }
 

@@ -88,7 +88,7 @@ fun HomeScreen(vm: HomeViewModel, profile: DeviceProfile, loader: ImageLoader) {
         onPerform = vm::perform,
         onNavigate = { vm.screen = it },
         onLaunchApp = { Apps.launch(ctx, it) },
-        onSearch = { Apps.openSearch(ctx) },
+        onSearch = { vm.openSearch(voice = false) },
     )
 }
 

@@ -59,6 +59,7 @@ object Icons {
         fill = SolidColor(Color.White),
     ).build()
     val Plus = stroke("plus", "M12 5v14", "M5 12h14")
+    val Mic = stroke("mic", "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z", "M5 11a7 7 0 0 0 14 0", "M12 18v3")
     val Check = stroke("check", "M5 12.5l4.5 4.5L19 7")
     val Download = stroke("download", "M12 4v11", "M7 10l5 5 5-5", "M5 20h14")
 }

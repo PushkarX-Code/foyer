@@ -32,7 +32,7 @@ fun AppsScreen(vm: HomeViewModel, profile: DeviceProfile) {
         profile = profile,
         onNavigate = { vm.screen = it },
         onLaunchApp = { Apps.launch(ctx, it) },
-        onSearch = { Apps.openSearch(ctx) },
+        onSearch = { vm.openSearch(voice = false) },
         tabs = if (vm.hasArtwork) AllTabs else AppsOnlyTabs,
     )
 }

@@ -6,6 +6,7 @@ import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import app.foyer.launcher.MainActivity
 import app.foyer.launcher.data.Prefs
+import java.io.File
 
 /**
  * Sends the Home button and start-up to Froyer on TVs where another home screen is the
@@ -18,6 +19,8 @@ class HomeRedirectService : AccessibilityService() {
     private var homes: List<HomeActivity> = emptyList()
     private var homesReadAt = 0L
     private var lastRedirect = 0L
+    /** The remote safety list switched the redirect off for this TV. */
+    private var blockedByRules = false
 
     override fun onServiceConnected() {
         prefs = Prefs(this)
@@ -26,6 +29,8 @@ class HomeRedirectService : AccessibilityService() {
 
     private fun refreshHomes() {
         homes = HomeSetup.replaceable(HomeSetup.otherHomes(this))
+        blockedByRules = SafetyRules.disabled(SafetyRules.cached(File(filesDir, "safety.json")), DeviceInfo.current())
+            .containsKey("redirect")
         homesReadAt = SystemClock.elapsedRealtime()
     }
 
@@ -33,9 +38,12 @@ class HomeRedirectService : AccessibilityService() {
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
         if (pkg == packageName || !::prefs.isInitialized || !prefs.redirectEnabled) return
+        // Safe mode: Froyer has been crashing, so the TV's own home screen stays.
+        if (CrashGuard(this).safeMode) return
 
         // Home apps can be installed, updated or switched off while the service runs.
         if (SystemClock.elapsedRealtime() - homesReadAt > 60_000) refreshHomes()
+        if (blockedByRules) return
         if (!HomeSetup.isHomeWindow(homes, pkg, event.className?.toString())) return
 
         val now = SystemClock.elapsedRealtime()

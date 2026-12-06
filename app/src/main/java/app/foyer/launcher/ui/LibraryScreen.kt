@@ -37,7 +37,7 @@ fun LibraryScreen(vm: HomeViewModel, profile: DeviceProfile, loader: ImageLoader
         loader = loader,
         onOpen = vm::open,
         onNavigate = { vm.screen = it },
-        onSearch = { Apps.openSearch(ctx) },
+        onSearch = { vm.openSearch(voice = false) },
         tabs = if (vm.hasArtwork) AllTabs else AppsOnlyTabs,
     )
 }

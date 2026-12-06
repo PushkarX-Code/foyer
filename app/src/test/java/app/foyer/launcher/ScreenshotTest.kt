@@ -26,6 +26,9 @@ import app.foyer.launcher.ui.LibraryContent
 import app.foyer.launcher.data.Row
 import app.foyer.launcher.ui.HomeContent
 import app.foyer.launcher.ui.OnboardingContent
+import app.foyer.launcher.ui.SafeModeContent
+import app.foyer.launcher.ui.SearchContent
+import app.foyer.launcher.system.Detail
 import app.foyer.launcher.ui.SettingsActions
 import app.foyer.launcher.ui.SettingsContent
 import app.foyer.launcher.ui.SettingsModel
@@ -228,6 +231,40 @@ class ScreenshotTest {
                 myList = saved, watchNext = WatchNextResult(WatchNextAccess.BLOCKED, emptyList()),
                 profile = profile(Tier.LITE), loader = ImageLoader.Builder(paparazzi.context).build(),
                 onOpen = {}, onNavigate = {}, onSearch = {},
+            )
+        }
+    }
+
+    @Test
+    fun search() = paparazzi.snapshot {
+        val (_, rows) = movies
+        Frame {
+            SearchContent(
+                query = "pro", apps = apps.filter { "Pr" in it.label }, titles = rows.first().items.take(5), saved = emptyList(),
+                searching = false, hasArtwork = true, voiceAvailable = true, profile = profile(Tier.LITE),
+                loader = ImageLoader.Builder(paparazzi.context).build(),
+                onQuery = {}, onVoice = {}, onLaunchApp = {}, onOpen = {}, onNavigate = {},
+            )
+        }
+    }
+
+    @Test
+    fun safeMode() = paparazzi.snapshot {
+        val report = "Froyer compatibility report\nModel: Xiaomi MiTV-AXFU0\nAndroid: 14 (API 34)\nMemory: 1.4 GB\nFroyer: 0.1.14 (14)\nSafe mode: on\nLast crash: IllegalStateException at HomeViewModel.loadTitles:42"
+        Frame {
+            SafeModeContent(null, report, "https://github.com/PushkarX-Code/foyer/issues/new?title=Compatibility", true, {}, {}, {}, startWithReport = true)
+        }
+    }
+
+    @Test
+    fun settingsAbout() = paparazzi.snapshot {
+        Frame {
+            SettingsContent(
+                settingsModel().copy(deviceDetails = listOf(
+                    Detail("Model", "Xiaomi MiTV-AXFU0"), Detail("Android", "14 (API 34)"), Detail("Memory", "1.4 GB, low-memory device"),
+                    Detail("Screen", "1366×768 at 60 Hz"), Detail("HDR", "HDR10, HLG"), Detail("Storage free", "2.1 GB of 5.8 GB"),
+                )),
+                object : SettingsActions {}, initialSection = SettingsSection.ABOUT,
             )
         }
     }

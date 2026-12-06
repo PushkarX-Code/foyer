@@ -121,6 +121,16 @@ class Tmdb(private val token: String, private val http: OkHttpClient, private va
         rows
     }
 
+    /** Films and series matching [query], most relevant first. Details load when one is opened. */
+    suspend fun search(query: String): List<Title> = withContext(Dispatchers.IO) {
+        val q = java.net.URLEncoder.encode(query.trim(), "UTF-8")
+        val res = get("/search/multi?query=$q&include_adult=false&language=en-US&page=1").getJSONArray("results")
+        (0 until res.length()).map { res.getJSONObject(it) }
+            .filter { it.optString("media_type") in setOf("movie", "tv") && it.optString("backdrop_path").isNotBlank() }
+            .map { brief(it, it.getString("media_type")) }
+            .take(20)
+    }
+
     private fun brief(o: JSONObject, type: String): Title {
         val date = o.optString(if (type == "movie") "release_date" else "first_air_date")
         val genreId = o.optJSONArray("genre_ids")?.optInt(0) ?: 0

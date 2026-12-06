@@ -83,6 +83,8 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     // ADB client used by Pro mode to talk to the TV's own debugging service.
     implementation("dev.mobile:dadb:1.2.10")
+    // QR codes for the compatibility report.
+    implementation("com.google.zxing:core:3.5.3")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")

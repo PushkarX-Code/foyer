@@ -1,0 +1,4 @@
+{
+  "about": "Feature switches read by Froyer once a day. A rule turns the listed features off on every TV that matches all of its fields (manufacturer, modelContains, device, sdkMin, sdkMax, fingerprintContains, appVersionMax). Features: proMode, redirect, debloat, adBlock, updates.",
+  "rules": []
+}
