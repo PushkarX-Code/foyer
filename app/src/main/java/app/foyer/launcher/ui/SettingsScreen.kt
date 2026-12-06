@@ -74,7 +74,7 @@ enum class SettingsSection(val label: String) {
     UPDATES("Updates"),
     PRIVACY("Privacy"),
     SYSTEM("System"),
-    ABOUT("About Froyer"),
+    ABOUT("About"),
 }
 
 /** Everything Settings shows; built from the view model, or by hand in tests. */
@@ -378,20 +378,20 @@ private fun SectionBody(section: SettingsSection, m: SettingsModel, a: SettingsA
 @Composable
 private fun HomeSection(m: SettingsModel, a: SettingsActions) {
     Status(when (m.homeMode) {
-        HomeMode.DEFAULT -> "Froyer is the home screen."
-        HomeMode.REDIRECT -> if (m.redirectEnabled) "Home opens Froyer." else "Paused: Home opens the TV's own home screen."
+        HomeMode.DEFAULT -> "This is the TV's home screen."
+        HomeMode.REDIRECT -> if (m.redirectEnabled) "The Home button opens this home screen." else "Paused: Home opens the TV's own home screen."
         HomeMode.NONE -> "Not set up: Home still opens the TV's own home screen."
     })
     Group {
         SettingRow("Home button service", a::openRedirectSettings, value = if (m.redirectServiceOn) "On" else "Off", chevron = true)
-        if (m.redirectServiceOn) ToggleRow("Send Home to Froyer", m.redirectEnabled, a::setRedirectEnabled)
+        if (m.redirectServiceOn) ToggleRow("Use as home screen", m.redirectEnabled, a::setRedirectEnabled)
         SettingRow(
             if (m.proBusy) "Pro mode: working…" else "Pro mode", a::runProMode, enabled = !m.proBusy,
             subtitle = "No flash at start-up. Needs USB debugging.",
             value = if (m.homeMode == HomeMode.DEFAULT) "On" else null,
         )
         if (m.proDisabled.isNotEmpty()) {
-            SettingRow("Restore the TV's home screen", a::restoreTvHome, enabled = !m.proBusy, subtitle = "Do this before uninstalling Froyer.")
+            SettingRow("Restore the TV's home screen", a::restoreTvHome, enabled = !m.proBusy, subtitle = "Do this before uninstalling.")
         }
         SettingRow("Run setup again", a::reopenSetup, chevron = true)
     }
@@ -410,7 +410,7 @@ private fun HomeSection(m: SettingsModel, a: SettingsActions) {
         ToggleRow("Apps", m.showAppsOnHome, a::setShowApps)
         ToggleRow("Recently used", m.showRecentOnHome, a::setShowRecent)
         if (m.showRecentOnHome && !m.usageAccess) {
-            SettingRow("Include apps opened outside Froyer", a::allowUsageAccess, enabled = !m.proBusy, chevron = true)
+            SettingRow("Include all recently used apps", a::allowUsageAccess, enabled = !m.proBusy, chevron = true)
         }
         if (m.inputs.isNotEmpty()) ToggleRow("Inputs", m.showInputsOnHome, a::setShowInputs)
         ToggleRow("Games", m.showGamesOnHome, a::setShowGames)
@@ -421,7 +421,7 @@ private fun HomeSection(m: SettingsModel, a: SettingsActions) {
 @Composable
 private fun StartupSection(m: SettingsModel, a: SettingsActions) {
     Status("What the TV shows when it turns on or wakes.")
-    Group { OptionRow("Froyer Home", m.startTarget == StartTarget.Home, { a.setStartTarget(StartTarget.Home) }) }
+    Group { OptionRow("Home screen", m.startTarget == StartTarget.Home, { a.setStartTarget(StartTarget.Home) }) }
     if (m.inputs.isNotEmpty()) Group("Inputs") {
         m.inputs.forEach { i -> OptionRow(i.label, m.startTarget == StartTarget.Input(i.id), { a.setStartTarget(StartTarget.Input(i.id)) }) }
     }
@@ -430,7 +430,7 @@ private fun StartupSection(m: SettingsModel, a: SettingsActions) {
             OptionRow(app.label, m.startTarget == StartTarget.App(app.pkg), { a.setStartTarget(StartTarget.App(app.pkg)) })
         }
     }
-    if (m.homeMode == HomeMode.NONE) { Spacer(Modifier.height(6.dp)); Status("Works once Froyer opens with the Home button.") }
+    if (m.homeMode == HomeMode.NONE) { Spacer(Modifier.height(6.dp)); Status("Works once the Home button service is on.") }
 }
 
 @Composable
@@ -493,9 +493,9 @@ private fun UpdatesSection(m: SettingsModel, a: SettingsActions) {
         UpdateState.CHECK_FAILED -> "Couldn't check. Check the internet connection."
         UpdateState.UP_TO_DATE -> "Up to date (${m.version})"
         UpdateState.AVAILABLE -> "Version ${m.release?.versionName} is ready. You have ${m.version}."
-        UpdateState.NEEDS_PERMISSION -> "Allow Froyer to install apps, then press Install again."
+        UpdateState.NEEDS_PERMISSION -> "Allow installing apps, then press Install again."
         UpdateState.DOWNLOADING -> if (m.updateProgress < 0f) "Downloading…" else "Downloading… ${(m.updateProgress * 100).toInt()}%"
-        UpdateState.INSTALLING -> "Confirm on screen. Froyer restarts when it's done."
+        UpdateState.INSTALLING -> "Confirm on screen. The home screen restarts when it's done."
         UpdateState.FAILED -> "The update didn't install. Try again."
     })
     Group {

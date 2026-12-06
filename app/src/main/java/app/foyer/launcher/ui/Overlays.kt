@@ -106,6 +106,8 @@ interface QuickActions {
     fun screensaver() {}
     fun input(input: TvInput) {}
     fun froyerSettings() {}
+    fun bluetooth() {}
+    fun screenOff() {}
 }
 
 @Composable
@@ -113,15 +115,20 @@ fun QuickPanel(model: QuickModel, actions: QuickActions) {
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { first.requestFocusWhenReady() }
     val ctx = LocalContext.current
-    Overlay(Alignment.CenterEnd) {
+    Overlay(Alignment.TopEnd) {
         Column(
-            Modifier.padding(16.dp).width(296.dp).fillMaxHeight()
+            Modifier.padding(16.dp).width(296.dp)
                 .background(PanelColor, PanelShape).border(1.dp, Palette.Stroke, PanelShape)
                 .padding(16.dp)
                 .trapFocus()
                 .verticalScroll(rememberScrollState()),
         ) {
-            Text("Quick settings", fontSize = 15.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.2).sp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Quick settings", fontSize = 15.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.2).sp, modifier = Modifier.weight(1f))
+                GlassBox(Modifier.size(30.dp), androidx.compose.foundation.shape.CircleShape) {
+                    RoundIconButton(Icons.Settings, "All settings", actions::froyerSettings, size = 30.dp)
+                }
+            }
             Spacer(Modifier.height(12.dp))
 
             val sleepValue = when {
@@ -145,15 +152,45 @@ fun QuickPanel(model: QuickModel, actions: QuickActions) {
                     Tile(Icons.Moon, "Sleep timer", sleepValue, actions::sleep, active = model.sleepEndsAt != 0L),
                     Tile(Icons.Cast, "Cast", model.castName, actions::cast),
                     Tile(Icons.Landscape, "Screensaver", "Style and timing", actions::screensaver),
+                    Tile(Icons.Remote, "Bluetooth", "Remotes and devices", actions::bluetooth),
+                    Tile(Icons.Power, "Screen off", "Standby now", actions::screenOff),
                 ),
                 first,
             )
+
             if (model.inputs.isNotEmpty()) {
-                Spacer(Modifier.height(8.dp))
-                TileGrid(model.inputs.map { i -> Tile(Icons.Input, i.label, "Input", { actions.input(i) }) }, null)
+                Text("Inputs", Modifier.padding(start = 2.dp, top = 14.dp, bottom = 8.dp), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Palette.Faint)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    model.inputs.chunked(2).forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            row.forEach { i -> InputChip(i.label, { actions.input(i) }, Modifier.weight(1f)) }
+                            repeat(2 - row.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
+                }
             }
-            Spacer(Modifier.height(8.dp))
-            TileGrid(listOf(Tile(Icons.Settings, "Froyer settings", "Home, apps and more", actions::froyerSettings)), null)
+        }
+    }
+}
+
+@Composable
+private fun InputChip(label: String, onClick: () -> Unit, modifier: Modifier) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier.height(40.dp),
+        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(12.dp)),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = Color.White.copy(alpha = 0.07f),
+            contentColor = Color.White,
+            focusedContainerColor = Color.White,
+            focusedContentColor = Color(0xFF111111),
+        ),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.04f),
+    ) {
+        Row(Modifier.fillMaxSize().padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+            Icon(Icons.Input, contentDescription = null, modifier = Modifier.size(14.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(label, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -230,6 +267,11 @@ fun QuickSettings(vm: app.foyer.launcher.HomeViewModel) {
         override fun screensaver() = openFirst(sys.display.filter { it.title == "Screensaver" })
         override fun input(input: TvInput) { vm.closeQuick(); vm.openInput(input) }
         override fun froyerSettings() { vm.closeQuick(); vm.openSettings(SettingsSection.HOME) }
+        override fun bluetooth() = openFirst(sys.remotes)
+        override fun screenOff() {
+            vm.closeQuick()
+            if (vm.sleepAvailable()) app.foyer.launcher.system.SleepTimer.sleepNow(ctx) else vm.openSettings(SettingsSection.HOME)
+        }
     })
 }
 
