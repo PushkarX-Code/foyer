@@ -13,6 +13,7 @@ object Builtins {
 
     val all = listOf(
         TvApp(FILES, "Files", blank, false),
+        TvApp(BROWSER, "Browser", blank, false),
         TvApp(INFO, "TV info", blank, false),
         TvApp(MANAGER, "App manager", blank, false),
     )

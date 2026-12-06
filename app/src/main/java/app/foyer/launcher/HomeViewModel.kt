@@ -12,6 +12,7 @@ import app.foyer.launcher.screensaver.AmbientActivity
 import app.foyer.launcher.screensaver.AmbientStyle
 import app.foyer.launcher.data.Arrange
 import app.foyer.launcher.data.Builtins
+import app.foyer.launcher.browser.BrowserActivity
 import app.foyer.launcher.data.Debloat
 import app.foyer.launcher.data.GroupState
 import app.foyer.launcher.data.InstalledApp
@@ -655,6 +656,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         when (pkg) {
             Builtins.FILES -> openFiles(null)
             Builtins.INFO -> screen = Screen.TVINFO
+            Builtins.BROWSER -> Apps.start(foyer, android.content.Intent(foyer, BrowserActivity::class.java)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
             Builtins.MANAGER -> { screen = Screen.APPMANAGER; refreshManager() }
             else -> return false
         }

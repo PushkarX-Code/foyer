@@ -63,16 +63,16 @@ comparison) or **Not possible** (no app on Android TV is allowed to do it).
 | Quick panel: picture, sound, inputs, Wi-Fi, timer | Google, Apple (Control Center) | Done |
 | Cast (Chromecast built-in) | Google | Works as before (part of the TV, not the home screen). Done: Cast tile with the TV's cast name and a shortcut to cast settings; casting status in TV info |
 | **Sleep timer** | Google, Fire | Done (needs the Home button service or Pro mode) |
-| **Data saver** (lighter artwork, no prefetch) | Fire (data monitoring) | New |
+| **Data saver** (lighter artwork, no prefetch) | Fire (data monitoring) | Done |
 | Full settings links (display, sound, network, remotes, system) | All | Done |
 | HDMI input switching | PatchWall, Projectivy | Done (Settings, Home, Quick settings) |
 | Start on a chosen app or input | Projectivy | Done |
-| Speed test, device info, storage | Fire, Projectivy | Planned (TV info) |
-| USB drive pop-up and Files | PatchWall, Fire | Planned |
-| App manager and debloat | Projectivy, cleanyourtv | Planned |
+| Speed test, device info, storage | Fire, Projectivy | Done (TV info) |
+| USB drive pop-up and Files | PatchWall, Fire | Done |
+| App manager and debloat | Projectivy, cleanyourtv | Done (clean-up is reversible and skips anything the TV needs) |
 | Display test patterns, engineering menus | Projectivy | Planned (nice extra) |
-| **Block ads and trackers on the whole TV** | Brave-style idea; AdGuard DNS | New: filtering DNS (Private DNS with Pro mode, local DNS-only VPN otherwise), allow list. Blocks Xiaomi promotions, trackers, banner ads in free apps. Cannot block YouTube or Prime Video ads: those come in the same stream as the video |
-| **Built-in browser** | Fire TV (Silk), Apple (none), Google (none) | New: Android System WebView, cursor and scroll modes for the remote, voice address entry, EasyList/EasyPrivacy ad and tracker blocking, private mode, quick tiles, downloads with APK install. Netflix/Prime websites won't play in any TV browser |
+| **Block ads and trackers on the whole TV** | Brave-style idea; AdGuard DNS | Done (Private DNS through debugging; local DNS-only VPN not built): filtering DNS (Private DNS with Pro mode, local DNS-only VPN otherwise), allow list. Blocks Xiaomi promotions, trackers, banner ads in free apps. Cannot block YouTube or Prime Video ads: those come in the same stream as the video |
+| **Built-in browser** | Fire TV (Silk), Apple (none), Google (none) | Done: Android System WebView, cursor and scroll modes for the remote, voice address entry, EasyList/EasyPrivacy ad and tracker blocking, private mode, quick tiles, downloads with APK install. Netflix/Prime websites won't play in any TV browser |
 | Backup and restore | Projectivy | Planned |
 | In-app updates | Projectivy | Done |
 | Default home with no computer | Projectivy | Done (Home button service, Pro mode with safety checks) |
@@ -104,7 +104,7 @@ Netflix or Prime. The TV's own versions of these keep working alongside Froyer.
    games row.
 3. **Screensaver** (done): nature, space, films, your photos, clock only,
    clock and weather widgets.
-4. **Tools** (about 11 days): USB pop-up and Files, TV info and speed test, app
+4. **Tools** (done): USB pop-up and Files, TV info and speed test, app
    manager and debloat centre, data saver, TV-wide ad and tracker blocker,
    Froyer Browser.
 5. **Watching** (about 8 days): exact-title opening, only services you have,

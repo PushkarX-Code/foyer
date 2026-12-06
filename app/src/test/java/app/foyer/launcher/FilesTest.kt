@@ -60,4 +60,16 @@ class FilesTest {
             ab.commands(app.foyer.launcher.system.AdBlock.Level.ADS))
         assertEquals("settings put global private_dns_mode opportunistic", ab.commands(app.foyer.launcher.system.AdBlock.Level.OFF).first())
     }
+
+    @Test
+    fun browserBlocksAdServersAndTheirSubdomains() {
+        val b = app.foyer.launcher.browser.Blocklist(java.io.File("/nonexistent"))
+        assertEquals(true, b.blocks("doubleclick.net"))
+        assertEquals(true, b.blocks("stats.g.doubleclick.net"))
+        assertEquals(false, b.blocks("netflix.com"))
+        assertEquals(false, b.blocks("net"))
+        assertEquals(false, b.blocks(null))
+        assertEquals(setOf("ads.example.com", "tracker.example.org"),
+            app.foyer.launcher.browser.Blocklist.parse("# comment\nads.example.com\n\ntracker.example.org  # note\nnot a host\n"))
+    }
 }

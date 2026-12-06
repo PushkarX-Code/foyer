@@ -110,6 +110,14 @@
         </service>
 
         <activity
+            android:name=".browser.BrowserActivity"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode"
+            android:exported="false"
+            android:label="Browser"
+            android:theme="@style/Theme.Foyer"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".screensaver.AmbientActivity"
             android:exported="false"
             android:excludeFromRecents="true"

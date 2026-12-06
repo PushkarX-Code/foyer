@@ -154,4 +154,9 @@ class Prefs(context: Context) {
     var weatherPlaceFor: String
         get() = sp.getString("weather_place_for", "") ?: ""
         set(value) = sp.edit { putString("weather_place_for", value) }
+
+    /** Sites opened in the browser outside private mode, newest first. Never leaves the TV. */
+    var browserRecent: List<String>
+        get() = sp.getString("browser_recent", "").orEmpty().split('\n').filter { it.isNotBlank() }
+        set(value) = sp.edit { putString("browser_recent", value.joinToString("\n")) }
 }

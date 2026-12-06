@@ -56,6 +56,11 @@ import coil3.compose.LocalAsyncImagePreviewHandler
 import com.android.resources.Density
 import com.android.resources.ScreenOrientation
 import org.junit.Rule
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import org.junit.Test
 import java.io.File
 
@@ -444,4 +449,15 @@ class ScreenshotTest {
     @Test fun settingsPrivacy() = paparazzi.snapshot {
         Frame { SettingsContent(settingsModel().copy(adLevel = app.foyer.launcher.system.AdBlock.Level.ADS), object : SettingsActions {}, initialSection = SettingsSection.PRIVACY) }
     }
+
+    @Test fun browserStart() = paparazzi.snapshot {
+        Frame {
+            val st = app.foyer.launcher.browser.BrowserState().apply {
+                recent = listOf("https://www.imdb.com/title/tt15239678/", "https://en.wikipedia.org/wiki/Dune", "https://www.bbc.com/news")
+                blocklistSize = 3512
+            }
+            app.foyer.launcher.browser.BrowserScreen(st, null, 0f, 0f, {}, {}, {}, {}, {}, {}, {}, {}, {})
+        }
+    }
+
 }
