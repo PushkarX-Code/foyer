@@ -1,0 +1,113 @@
+# Froyer roadmap
+
+Compared feature by feature with Apple TV (tvOS 26), Amazon Fire TV (Fire OS and
+Vega OS, 2026) and Google TV (with Gemini, 2026), plus Projectivy Launcher and
+Xiaomi PatchWall. Status: **Done**, **Planned**, **New** (added from this
+comparison) or **Not possible** (no app on Android TV is allowed to do it).
+
+## Feature comparison
+
+### Home screen and browsing
+| Feature | Seen on | Froyer |
+|---|---|---|
+| Full-screen featured title with logo | Apple, Google, Fire | Done |
+| For you, Movies, Shows, Apps, Library tabs | Google | Done |
+| Rows by genre and "Top rated" | Google, Fire | Done |
+| Only titles from services you have | Google | Planned |
+| Press a title, open it in the right app | Google, Fire, Apple | Planned (exact-title links) |
+| Watchlist | Google, Apple ("Up Next") | Done (My list, on the TV only) |
+| Continue watching from other apps | Google, Apple, Fire | Done where the TV allows it; most TVs keep it for their own home |
+| **Top Shelf**: focusing an app shows that service's titles in the hero | Apple | New |
+| **Recent apps** row and app switcher | Apple (double-press Home) | New (needs the TV's usage-access permission) |
+| **Recommendations from what you save and open**, computed on the TV | Google, Fire | New (on-device only, no tracking) |
+| Games row | Apple, Google | New (apps flagged as games) |
+| Inputs (HDMI, AV) on Home | PatchWall, Projectivy | Planned |
+| Arrange, pin and group apps; custom rows | Projectivy | Planned |
+| Hide apps | Projectivy | Done |
+| Rename apps, custom icons | Projectivy | Planned (nice extra) |
+
+### Search and voice
+| Feature | Seen on | Froyer |
+|---|---|---|
+| Search across films, shows, apps and channels | All | Planned (Froyer's own search) |
+| Voice search | All | Planned (through the TV's voice input) |
+| AI assistant (Gemini, Siri, Alexa+) | All | Not possible to replace; the TV's own assistant keeps working |
+
+### Live TV
+| Feature | Seen on | Froyer |
+|---|---|---|
+| Free live channels | Google (Freeplay), Fire (Channels) | Planned (Live tab, iptv-org) |
+| Channel up and down, info overlay, favourites | Google, Fire | Planned |
+| Programme guide (EPG) | Google, Fire | New (where the channel list provides one) |
+| Your own playlist link | IPTV players | Planned |
+
+### Profiles and family
+| Feature | Seen on | Froyer |
+|---|---|---|
+| Several profiles, each with its own list and layout | Apple, Google, Fire | New (Froyer profiles) |
+| Kids profile with approved apps only | Google, Fire | Planned |
+| PIN lock, daily time limit, bedtime | Google, Fire | Planned |
+
+### Screensaver and ambient
+| Feature | Seen on | Froyer |
+|---|---|---|
+| Photo screensaver: nature, places, space | Apple (Aerials), Google (Ambient) | Planned (Wikimedia Commons, NASA) |
+| Films and series screensaver | Google | Planned |
+| Your own photos (USB or TV storage) | Google (Photos), Fire | Planned |
+| Clock and weather widgets on the screensaver | Fire (Ambient), Google | New (weather from Open-Meteo, no account) |
+| Clock-only dark mode | Apple, Google | Planned |
+
+### Quick controls and system
+| Feature | Seen on | Froyer |
+|---|---|---|
+| Quick panel: picture, sound, inputs, Wi-Fi, timer | Google, Apple (Control Center) | Planned |
+| **Sleep timer** | Google, Fire | New |
+| **Data saver** (lighter artwork, no prefetch) | Fire (data monitoring) | New |
+| Full settings links (display, sound, network, remotes, system) | All | Done |
+| HDMI input switching | PatchWall, Projectivy | Done (Settings); planned on Home |
+| Start on a chosen app or input | Projectivy | Planned |
+| Speed test, device info, storage | Fire, Projectivy | Planned (TV info) |
+| USB drive pop-up and Files | PatchWall, Fire | Planned |
+| App manager and debloat | Projectivy, cleanyourtv | Planned |
+| Display test patterns, engineering menus | Projectivy | Planned (nice extra) |
+| Backup and restore | Projectivy | Planned |
+| In-app updates | Projectivy | Done |
+| Default home with no computer | Projectivy | Done (Home button service, Pro mode with safety checks) |
+| Crash safety net | (none) | Planned |
+| Remote safety list and compatibility report | (none) | Planned |
+| Remap remote buttons (PatchWall, Netflix keys) | Projectivy | Planned (nice extra) |
+
+### Accessibility and language
+| Feature | Seen on | Froyer |
+|---|---|---|
+| Screen reader labels (TalkBack, VoiceView) | All | New (label every control) |
+| Larger text and high contrast in Froyer | All | New |
+| Captions, magnification, colour correction | All | Done through the TV's settings |
+| Hindi and other languages | All | Planned |
+
+### Not possible for any app
+AirPlay, FaceTime, karaoke with a phone microphone, Siri, Alexa or Gemini
+replacement, smart-home camera dashboards, Google or Amazon account profiles,
+changing the video quality inside other apps, reading what you watched inside
+Netflix or Prime. The TV's own versions of these keep working alongside Froyer.
+
+## Build order
+
+1. **Safety and reach** (about 3 days): crash safety net, Froyer's own search,
+   remote safety list, compatibility report, device details.
+2. **Daily use** (about 4 days): quick panel with sleep timer, inputs on Home and
+   start-up choice, arrange apps and custom rows, recent apps row, Top Shelf,
+   games row.
+3. **Screensaver** (about 2 days): nature, space, films, your photos, clock only,
+   clock and weather widgets.
+4. **Tools** (about 6 days): USB pop-up and Files, TV info and speed test, app
+   manager and debloat centre, data saver.
+5. **Watching** (about 8 days): exact-title opening, only services you have,
+   on-device recommendations, Live tab with guide and your own playlists.
+6. **Family and reach** (about 6 days): Froyer profiles, kids profile with PIN,
+   time limit and bedtime, backup and restore, Hindi, accessibility pass.
+7. **Extras**: rename apps and icons, test patterns, engineering menus, remote
+   button remapping.
+
+Each step ships through in-app updates, so it can be tested on a real TV as it
+lands.
