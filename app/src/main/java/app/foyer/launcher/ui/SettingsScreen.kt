@@ -473,7 +473,7 @@ private fun StartupSection(m: SettingsModel, a: SettingsActions) {
 @Composable
 private fun ScreensaverSection(m: SettingsModel, a: SettingsActions) {
     Group {
-        SettingRow("Start now", a::startScreensaver, icon = Icons.Play)
+        SettingRow("Start now", a::startScreensaver, chevron = true)
         SettingRow("Use as the TV's screensaver", a::useAsTvScreensaver, enabled = !m.proBusy, chevron = true)
     }
     m.dreamMessage?.let { Spacer(Modifier.height(6.dp)); Status(it) }

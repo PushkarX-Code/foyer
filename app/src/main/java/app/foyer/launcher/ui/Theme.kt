@@ -52,13 +52,12 @@ object Icons {
         return b.build()
     }
 
-    /** Filled, with a stroke so its corners are rounded like the line icons. */
+    /** Filled play with softly rounded corners, nudged right so it looks centred. */
     val Play: ImageVector = ImageVector.Builder("play", 24.dp, 24.dp, 24f, 24f).addPath(
-        pathData = PathParser().parsePathString("M6 3L20 12L6 21Z").toNodes(),
+        pathData = PathParser().parsePathString(
+            "M7.5 5.6v12.8a1.3 1.3 0 0 0 1.97 1.11l10.5-6.4a1.3 1.3 0 0 0 0-2.22l-10.5-6.4A1.3 1.3 0 0 0 7.5 5.6z",
+        ).toNodes(),
         fill = SolidColor(Color.White),
-        stroke = SolidColor(Color.White),
-        strokeLineWidth = 1.75f,
-        strokeLineJoin = StrokeJoin.Round,
     ).build()
 
     val Search = stroke("search", "M3 11a8 8 0 1 0 16 0a8 8 0 1 0 -16 0", "m21 21-4.3-4.3")
