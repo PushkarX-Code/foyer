@@ -18,6 +18,9 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.core.graphics.drawable.toBitmap
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -259,7 +262,13 @@ fun ColourTile(app: TvApp) {
             .background(Brush.radialGradient(listOf(a, Color.Transparent), center = Offset(60f, 40f), radius = 380f))
             .background(Brush.radialGradient(listOf(b.copy(alpha = 0.85f), Color.Transparent), center = Offset(380f, 260f), radius = 320f)),
     ) {
-        if (!app.isBanner) androidx.compose.foundation.Image(app.art, null, Modifier.align(Alignment.TopEnd).padding(10.dp).size(22.dp))
+        // The app's real icon in the corner: its launcher icon, or its own art when that is already square.
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        val icon = androidx.compose.runtime.remember(app.pkg) {
+            runCatching { ctx.packageManager.getApplicationIcon(app.pkg).toBitmap(96, 96).asImageBitmap() }.getOrNull()
+        } ?: app.art.takeIf { !app.isBanner }
+        if (icon != null) androidx.compose.foundation.Image(icon, null,
+            Modifier.align(Alignment.TopEnd).padding(10.dp).size(28.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(7.dp)))
         Text(app.label, Modifier.align(Alignment.BottomStart).padding(start = 14.dp, end = 10.dp, bottom = 11.dp),
             fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Color.White, letterSpacing = (-0.5).sp, lineHeight = 20.sp, maxLines = 2)
     }

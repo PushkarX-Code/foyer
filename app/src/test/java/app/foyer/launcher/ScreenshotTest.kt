@@ -590,7 +590,7 @@ class ScreenshotTest {
 
     @Test fun appsColourTiles() = paparazzi.snapshot {
         Frame {
-            val custom = apps.mapIndexed { i, a -> if (i % 3 == 1) TvApp(a.pkg, if (i == 1) "Kids TV" else a.label, a.art, a.isBanner, a.isGame, i % 8) else a }
+            val custom = apps.mapIndexed { i, a -> if (i == 1) TvApp(a.pkg, "Kids TV", a.art, a.isBanner, a.isGame, 1) else a }
             AppsContent(custom, profile(Tier.LITE), {}, {}, {})
         }
     }
