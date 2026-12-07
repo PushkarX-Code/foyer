@@ -44,9 +44,7 @@ object WatchNext {
                 val season = c.str("season_display_number")
                 val episode = c.str("episode_display_number")
                 val sub = if (season != null && episode != null) "S$season · E$episode" else c.str("episode_title") ?: ""
-                val intent = c.str("intent_uri")?.let {
-                    runCatching { Intent.parseUri(it, Intent.URI_INTENT_SCHEME) }.getOrNull()
-                }
+                val intent = c.str("intent_uri")?.let { app.foyer.launcher.system.SafeIntents.fromApp(it, context, pkg) }
                 items += WatchNextItem(
                     title = c.str("title") ?: continue,
                     subtitle = sub,

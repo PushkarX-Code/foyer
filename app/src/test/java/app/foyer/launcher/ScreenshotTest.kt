@@ -259,7 +259,7 @@ class ScreenshotTest {
         val (_, rows) = movies
         Frame {
             SearchContent(
-                query = "pro", apps = apps.filter { "Pr" in it.label }, titles = rows.first().items.take(5), saved = emptyList(),
+                query = "pro", apps = apps.filter { "Pr" in it.label }, titles = rows.firstOrNull()?.items.orEmpty().take(5), saved = emptyList(),
                 searching = false, hasArtwork = true, voiceAvailable = true, profile = profile(Tier.LITE),
                 loader = ImageLoader.Builder(paparazzi.context).build(),
                 onQuery = {}, onVoice = {}, onLaunchApp = {}, onOpen = {}, onNavigate = {},

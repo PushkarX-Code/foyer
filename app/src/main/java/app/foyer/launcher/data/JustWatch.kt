@@ -82,7 +82,7 @@ object JustWatch {
         val order = listOf("FLATRATE", "FREE", "ADS", "FAST", "RENT", "BUY")
         val pm = context.packageManager
         for (o in offers.sortedBy { order.indexOf(it.kind).let { i -> if (i < 0) 99 else i } }) {
-            val deep = o.deeplink?.let { runCatching { Intent.parseUri(it, Intent.URI_INTENT_SCHEME) }.getOrNull() }
+            val deep = o.deeplink?.let { app.foyer.launcher.system.SafeIntents.fromApp(it, context, pkg) }
             if (deep != null && (deep.`package` == pkg || deep.component?.packageName == pkg)) {
                 if (deep.resolveActivity(pm) != null) return deep.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }

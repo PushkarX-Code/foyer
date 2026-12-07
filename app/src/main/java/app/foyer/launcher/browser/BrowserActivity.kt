@@ -76,6 +76,9 @@ class BrowserActivity : ComponentActivity() {
 
         web = WebView(this).apply {
             settings.javaScriptEnabled = true
+            // Web pages never read files or content from the TV.
+            settings.allowFileAccess = false
+            settings.allowContentAccess = false
             settings.domStorageEnabled = true
             settings.mediaPlaybackRequiresUserGesture = false
             settings.loadWithOverviewMode = true
@@ -151,7 +154,18 @@ class BrowserActivity : ComponentActivity() {
         val s = web.settings
         CookieManager.getInstance().setAcceptCookie(!state.private)
         s.cacheMode = if (state.private) WebSettings.LOAD_NO_CACHE else WebSettings.LOAD_DEFAULT
-        if (state.private) { web.clearHistory(); web.clearCache(true) }
+        // Entering or leaving private mode, nothing from the private session is kept.
+        wipeSession()
+    }
+
+    /** Removes cookies, page storage, cache and history. */
+    private fun wipeSession() {
+        CookieManager.getInstance().removeAllCookies(null)
+        CookieManager.getInstance().flush()
+        android.webkit.WebStorage.getInstance().deleteAllData()
+        web.clearCache(true)
+        web.clearHistory()
+        web.clearFormData()
     }
 
     /* ---------- The pointer ---------- */
@@ -231,7 +245,9 @@ class BrowserActivity : ComponentActivity() {
             val scheme = request.url.scheme ?: return false
             if (scheme == "http" || scheme == "https") return false
             // intent:, market: and other app links open the right app instead of an error page.
-            return runCatching { startActivity(Intent.parseUri(request.url.toString(), Intent.URI_INTENT_SCHEME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
+            val intent = app.foyer.launcher.system.SafeIntents.fromWeb(request.url.toString(), packageName) ?: return true
+            runCatching { startActivity(intent) }
+            return true
         }
 
         override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
@@ -261,7 +277,9 @@ class BrowserActivity : ComponentActivity() {
             val file = withContext(Dispatchers.IO) {
                 runCatching {
                     dir.mkdirs()
-                    val out = File(dir, name)
+                    // Only the file's own name: a page can't steer the download into another folder.
+                    val safe = File(name).name.replace(Regex("[\\/:*?\"<>|]"), "_").ifBlank { "download" }.take(120)
+                    val out = File(dir, safe)
                     app.http.newCall(Request.Builder().url(url).apply { if (ua != null) header("User-Agent", ua) }.build()).execute().use { r ->
                         check(r.isSuccessful)
                         out.outputStream().use { r.body!!.byteStream().copyTo(it) }
@@ -277,7 +295,7 @@ class BrowserActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        if (state.private) { CookieManager.getInstance().removeAllCookies(null); web.clearCache(true) }
+        if (state.private) wipeSession()
         (web.parent as? android.view.ViewGroup)?.removeView(web)
         web.destroy()
         super.onDestroy()
