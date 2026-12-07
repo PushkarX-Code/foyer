@@ -194,6 +194,7 @@ interface SettingsActions {
     fun setDataSaver(on: Boolean) {}
     fun setOnlyMine(on: Boolean) {}
     fun openProfiles() {}
+    fun quit() {}
     fun startCapture() {}
     fun cancelCapture() {}
     fun editKey(code: Int) {}
@@ -318,6 +319,7 @@ fun SettingsScreen(vm: HomeViewModel, profile: DeviceProfile) {
             override fun setOnlyMine(on: Boolean) = vm.changeOnlyMine(on)
             override fun backUp() = vm.backUp()
             override fun startCapture() = vm.startCapture()
+            override fun quit() = vm.quit()
             override fun cancelCapture() = vm.cancelCapture()
             override fun editKey(code: Int) = vm.editKey(code)
             override fun mapKey(action: KeyAction?) = vm.mapKey(action)
@@ -541,6 +543,13 @@ private fun HomeSection(m: SettingsModel, a: SettingsActions) {
             SettingRow("Restore the TV's home screen", a::restoreTvHome, enabled = !m.proBusy)
         }
         SettingRow("Run setup again", a::reopenSetup, chevron = true)
+    }
+    Spacer(Modifier.height(12.dp))
+    Group {
+        SettingRow(
+            "Quit Froyer", a::quit, icon = Icons.Power, enabled = m.homeMode != HomeMode.DEFAULT,
+            subtitle = if (m.homeMode == HomeMode.DEFAULT) "Froyer is the TV's home screen. Restore the TV's own first." else "The TV's own home screen until you open Froyer again",
+        )
     }
     m.proMessage?.let { Spacer(Modifier.height(6.dp)); Status(it) }
 

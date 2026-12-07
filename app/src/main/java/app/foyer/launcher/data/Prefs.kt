@@ -50,6 +50,11 @@ class Prefs(private val context: Context) {
         get() = ps.getString("app_tiles", "{}") ?: "{}"
         set(value) = ps.edit { putString("app_tiles", value) }
 
+    /** Froyer was quit: the TV's own home screen stays until Froyer is opened again. */
+    var quit: Boolean
+        get() = sp.getBoolean("quit", false)
+        set(value) = sp.edit { putBoolean("quit", value) }
+
     var sounds: Boolean
         get() = sp.getBoolean("sounds", true)
         set(value) = sp.edit { putBoolean("sounds", value) }

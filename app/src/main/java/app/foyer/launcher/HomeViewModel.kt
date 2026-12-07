@@ -1221,6 +1221,16 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         app.foyer.launcher.ui.Motion.reduced = on
     }
 
+    /* ---------- Quit ---------- */
+
+    /** Set while the close animation plays; MainActivity finishes the quit when it ends. */
+    var quitting by mutableStateOf(false)
+
+    fun quit() {
+        if (homeMode == HomeMode.DEFAULT) return
+        quitting = true
+    }
+
     /* ---------- Remote button shortcuts ---------- */
 
     var keyMap by mutableStateOf(RemoteKeys.parse(foyer.prefs.keyMap))

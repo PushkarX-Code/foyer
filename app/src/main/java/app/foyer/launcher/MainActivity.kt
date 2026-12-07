@@ -34,6 +34,10 @@ import androidx.core.content.ContextCompat
 import app.foyer.launcher.ui.AppsScreen
 import app.foyer.launcher.ui.TestPatternsScreen
 import app.foyer.launcher.system.Feedback
+import app.foyer.launcher.ui.WindowMotion
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import app.foyer.launcher.system.HomeSetup
 import app.foyer.launcher.ui.Motion
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.fadeOut
@@ -131,6 +135,8 @@ class MainActivity : ComponentActivity() {
             CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides density) {
             // Every press gets its sound and, on a game controller, a pulse.
             androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().onPreviewKeyEvent { Feedback.key(it.nativeKeyEvent); false }) {
+            // Froyer opens and closes as one card, like an app on an iPhone.
+            WindowMotion(openTick, homeTick, vm.quitting, ::finishQuit) {
             FroyerTheme {
                 if (vm.showOnboarding) {
                     if (vm.editing != null) Editor() else OnboardingScreen(vm)
@@ -146,6 +152,7 @@ class MainActivity : ComponentActivity() {
                     else -> Main(profile, loader, notice)
                 }
                 Pin()
+            }
             }
             }
             }
@@ -249,8 +256,37 @@ class MainActivity : ComponentActivity() {
         const val ACTION = "froyer.action"
     }
 
+    /** Bumped to play the open animation, and the quicker Home settle. */
+    private var openTick by androidx.compose.runtime.mutableIntStateOf(0)
+    private var homeTick by androidx.compose.runtime.mutableIntStateOf(0)
+    /** Another app was in front since Froyer was last on screen. */
+    private var away = false
+
+    /** The close animation has played: hand the screen to the TV's own home until Froyer is opened again. */
+    private fun finishQuit() {
+        vm.quitting = false
+        val home = HomeSetup.replaceable(HomeSetup.otherHomes(this)).firstOrNull { !HomeSetup.isFallback(it) }
+        val ok = home != null && runCatching {
+            app.prefs.quit = true
+            startActivity(
+                Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setClassName(home.pkg, home.cls)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                android.app.ActivityOptions.makeCustomAnimation(this, android.R.anim.fade_in, android.R.anim.fade_out).toBundle(),
+            )
+            true
+        }.getOrDefault(false)
+        if (!ok) {
+            // Nothing to hand over to: stay, and come back into view.
+            app.prefs.quit = false
+            Feedback.play(Sound.ERROR)
+            openTick++
+        }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (!safe && away && intent.hasCategory(Intent.CATEGORY_HOME)) homeTick++
+        if (!safe && (intent.hasCategory(Intent.CATEGORY_LAUNCHER) || intent.hasCategory(Intent.CATEGORY_LEANBACK_LAUNCHER))) openTick++
         handleShortcut(intent)
         if (!safe && intent.hasCategory(Intent.CATEGORY_HOME)) {
             vm.closeQuick()
@@ -290,6 +326,8 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         if (safe) return
+        // Coming back after Quit: Froyer is the home screen again, and opens like an app.
+        if (app.prefs.quit) { app.prefs.quit = false; openTick++ }
         // Apps may have been installed or removed while Froyer was in the background.
         vm.refreshApps()
         val filter = IntentFilter().apply {
@@ -315,6 +353,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        away = false
         if (safe) return
         // The user may be back from turning on the Home button service or debugging.
         vm.refreshSetup()
@@ -328,6 +367,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        away = true
         if (!safe) { unregisterReceiver(packageChanges); unregisterReceiver(usbChanges) }
         super.onStop()
     }

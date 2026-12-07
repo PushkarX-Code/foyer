@@ -77,7 +77,7 @@ class FoyerApp : Application() {
     private fun watchScreenOn() {
         val handler = android.os.Handler(mainLooper)
         val fallback = Runnable {
-            if (Startup.screenOnAt != 0L && !crashGuard.safeMode) {
+            if (Startup.screenOnAt != 0L && !crashGuard.safeMode && !prefs.quit) {
                 Startup.screenOnAt = 0L
                 Startup.open(this, StartTarget.parse(prefs.startup))
             }

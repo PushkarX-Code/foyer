@@ -47,7 +47,7 @@ class HomeRedirectService : AccessibilityService() {
         val pkg = event.packageName?.toString() ?: return
         if (pkg == packageName || !::prefs.isInitialized) return
         if (prefs.profileId != Profiles.MAIN && kidsGuard(pkg)) return
-        if (!prefs.redirectEnabled) return
+        if (!prefs.redirectEnabled || prefs.quit) return
         // Safe mode: Froyer has been crashing, so the TV's own home screen stays.
         if (CrashGuard(this).safeMode) return
 
