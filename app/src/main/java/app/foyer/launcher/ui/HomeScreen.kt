@@ -163,9 +163,9 @@ fun HomeContent(
     }
 
     Box(Modifier.fillMaxSize().background(Palette.Ink)) {
-        if (showHero) HeroBackdrop(hero!!, profile, loader)
+        if (showHero) Box(Modifier.fillMaxSize().settle()) { HeroBackdrop(hero!!, profile, loader) }
 
-        Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
+        Column(Modifier.fillMaxSize().arrive(150).verticalScroll(scroll)) {
             TopBar(Screen.HOME, onNavigate = onNavigate, onSearch = onSearch, tabs = state.tabs)
 
             if (showHero) {

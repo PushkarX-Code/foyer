@@ -17,6 +17,8 @@ import app.foyer.launcher.data.KidsLock
 import app.foyer.launcher.data.Profile
 import app.foyer.launcher.data.Profiles
 import app.foyer.launcher.system.KidsClock
+import app.foyer.launcher.system.Feedback as KidsFeedback
+import app.foyer.launcher.system.Sound
 import app.foyer.launcher.live.Channel
 import app.foyer.launcher.live.LiveState
 import app.foyer.launcher.live.LiveTv
@@ -1077,6 +1079,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun switchTo(p: Profile) {
+        KidsFeedback.play(Sound.PROFILE)
         val onlyBefore = onlyMine
         foyer.prefs.profileId = p.id
         current = p
@@ -1114,7 +1117,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         val prompt = pinPrompt ?: return false
         val hash = Profiles.hashPin(pin, foyer.prefs.pinSalt)
         if (prompt.create) foyer.prefs.pinHash = hash
-        else if (hash != foyer.prefs.pinHash) return false
+        else if (hash != foyer.prefs.pinHash) { KidsFeedback.play(Sound.ERROR); return false }
         pinPrompt = null
         prompt.onOk()
         return true
@@ -1163,6 +1166,15 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         language = code
         app.foyer.launcher.ui.Lang.setting = code
     }
+
+    var sounds by mutableStateOf(foyer.prefs.sounds)
+        private set
+    var vibration by mutableStateOf(foyer.prefs.vibration)
+        private set
+
+    fun changeSounds(on: Boolean) { foyer.prefs.sounds = on; sounds = on; KidsFeedback.sounds = on }
+
+    fun changeVibration(on: Boolean) { foyer.prefs.vibration = on; vibration = on; KidsFeedback.vibration = on }
 
     fun changeReduceMotion(on: Boolean) {
         foyer.prefs.reduceMotion = on

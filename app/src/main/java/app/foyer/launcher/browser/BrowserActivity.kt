@@ -19,7 +19,8 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.widget.Toast
+import app.foyer.launcher.ui.Notice
+import app.foyer.launcher.ui.Lang
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -100,6 +101,7 @@ class BrowserActivity : ComponentActivity() {
                     onReload = { web.reload() }, onHome = ::home, onPrivate = ::togglePrivate, onClose = ::finish,
                     onToolbarLeft = { state.pointer = true },
                 )
+                Notice.Host()
             }
         }
         intent?.dataString?.let(::go)
@@ -252,7 +254,7 @@ class BrowserActivity : ComponentActivity() {
 
     private fun download(url: String, ua: String?, name: String) {
         val app = application as FoyerApp
-        Toast.makeText(this, "Downloading $name", Toast.LENGTH_SHORT).show()
+        Notice.show(Lang.t("Downloading") + " " + name)
         lifecycleScope.launch {
             val dir = if (Files.canReadAll(this@BrowserActivity)) Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
             else getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: filesDir
@@ -267,8 +269,8 @@ class BrowserActivity : ComponentActivity() {
                     out
                 }.getOrNull()
             }
-            if (file == null) { Toast.makeText(this@BrowserActivity, "Download failed", Toast.LENGTH_LONG).show(); return@launch }
-            Toast.makeText(this@BrowserActivity, "Saved to Downloads", Toast.LENGTH_SHORT).show()
+            if (file == null) { Notice.show(Lang.t("Download failed")); return@launch }
+            Notice.show(Lang.t("Saved to Downloads"))
             // Apps install straight away (the TV asks first); anything else opens if an app can show it.
             if (name.endsWith(".apk", true) || Files.kind(name) != Kind.OTHER) Files.open(this@BrowserActivity, file)
         }

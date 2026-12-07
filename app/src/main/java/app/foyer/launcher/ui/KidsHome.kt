@@ -52,7 +52,7 @@ fun KidsHome(
             .background(Brush.radialGradient(listOf(a.copy(alpha = 0.32f), Color.Transparent), center = Offset(220f, -80f), radius = 1000f))
             .background(Brush.radialGradient(listOf(b.copy(alpha = 0.18f), Color.Transparent), center = Offset(1800f, 120f), radius = 800f)),
     ) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Column(Modifier.fillMaxSize().arrive(150).verticalScroll(rememberScrollState())) {
             Row(Modifier.fillMaxWidth().padding(start = 48.dp, end = 44.dp, top = 26.dp), verticalAlignment = Alignment.CenterVertically) {
                 ProfileChipButton(ProfileChip(profile, onSwitch))
                 Spacer(Modifier.width(14.dp))

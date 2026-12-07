@@ -32,6 +32,15 @@ import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.core.content.ContextCompat
 import app.foyer.launcher.ui.AppsScreen
+import app.foyer.launcher.system.Feedback
+import app.foyer.launcher.ui.Motion
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.togetherWith
+import app.foyer.launcher.system.Sound
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.foundation.layout.fillMaxSize
 import app.foyer.launcher.ui.KidsHome
 import app.foyer.launcher.ui.LocalProfileChip
 import app.foyer.launcher.ui.PinPad
@@ -117,6 +126,8 @@ class MainActivity : ComponentActivity() {
             val base = androidx.compose.ui.platform.LocalDensity.current
             val density = if (vm.compact) androidx.compose.ui.unit.Density(base.density * 0.85f, base.fontScale) else base
             CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides density) {
+            // Every press gets its sound and, on a game controller, a pulse.
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().onPreviewKeyEvent { Feedback.key(it.nativeKeyEvent); false }) {
             FroyerTheme {
                 if (vm.showOnboarding) {
                     if (vm.editing != null) Editor() else OnboardingScreen(vm)
@@ -134,6 +145,18 @@ class MainActivity : ComponentActivity() {
                 Pin()
             }
             }
+            }
+        }
+    }
+
+    private fun screenMotion(from: Screen, to: Screen): androidx.compose.animation.ContentTransform {
+        if (Motion.reduced) return androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
+        val deep = setOf(Screen.SETTINGS, Screen.FILES, Screen.TVINFO, Screen.APPMANAGER, Screen.SEARCH)
+        return when {
+            to in deep -> (androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.tween(320)) { it / 8 } + fadeIn(androidx.compose.animation.core.tween(260))) togetherWith fadeOut(androidx.compose.animation.core.tween(140))
+            from in deep -> (fadeIn(androidx.compose.animation.core.tween(260, 60)) + scaleIn(androidx.compose.animation.core.tween(320), 0.985f)) togetherWith
+                (androidx.compose.animation.slideOutHorizontally(androidx.compose.animation.core.tween(260)) { it / 8 } + fadeOut(androidx.compose.animation.core.tween(200)))
+            else -> (fadeIn(androidx.compose.animation.core.tween(260, 60)) + scaleIn(androidx.compose.animation.core.tween(320), 0.99f)) togetherWith fadeOut(androidx.compose.animation.core.tween(140))
         }
     }
 
@@ -157,7 +180,9 @@ class MainActivity : ComponentActivity() {
                     LocalTopNotice provides notice,
                     LocalQuickPanel provides QuickEntry({ vm.quickOpen = true }, vm.quickClosed),
                 ) {
-                when (vm.screen) {
+                // Tabs cross-fade; Settings and the tools slide in from the right, like a console.
+                androidx.compose.animation.AnimatedContent(vm.screen, transitionSpec = { screenMotion(initialState, targetState) }, label = "screen") { screen ->
+                when (screen) {
                     Screen.HOME -> HomeScreen(vm, profile, loader)
                     Screen.MOVIES -> BrowseScreen(vm, "movie", profile, loader)
                     Screen.SHOWS -> BrowseScreen(vm, "tv", profile, loader)
@@ -180,6 +205,10 @@ class MainActivity : ComponentActivity() {
                         LiveContent(vm.liveRows, vm.liveState, profile, loader, { vm.screen = it }, { vm.openSearch(voice = false) },
                             vm::playChannel, if (vm.hasArtwork) AllTabs else AppsOnlyTabs)
                     }
+                }
+                }
+                androidx.compose.runtime.LaunchedEffect(vm.quickOpen, vm.menuApp != null, vm.usbMounted != null) {
+                    if (vm.quickOpen || vm.menuApp != null || vm.usbMounted != null) Feedback.play(Sound.OPEN)
                 }
                 vm.usbMounted?.let { v -> UsbPopup(v, { vm.openFiles(v.root) }, vm::dismissUsb) }
                 vm.menuApp?.let { app ->

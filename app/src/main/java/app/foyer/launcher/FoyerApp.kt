@@ -62,6 +62,7 @@ class FoyerApp : Application() {
             .build()
         app.foyer.launcher.ui.Lang.setting = prefs.language
         app.foyer.launcher.ui.Motion.reduced = prefs.reduceMotion
+        app.foyer.launcher.system.Feedback.init(this, prefs.sounds, prefs.vibration)
         tmdb = Tmdb(BuildConfig.TMDB_TOKEN, http, cacheDir.resolve("tmdb.json"))
         applyProfile(DeviceProfile.detect(this, prefs.tierOverride).copy(dataSaver = prefs.dataSaver))
         SleepTimer.init(this, prefs)

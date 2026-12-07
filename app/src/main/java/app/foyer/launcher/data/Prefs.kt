@@ -36,6 +36,14 @@ class Prefs(private val context: Context) {
         get() = sp.getString("language", "auto") ?: "auto"
         set(value) = sp.edit { putString("language", value) }
 
+    var sounds: Boolean
+        get() = sp.getBoolean("sounds", true)
+        set(value) = sp.edit { putBoolean("sounds", value) }
+
+    var vibration: Boolean
+        get() = sp.getBoolean("vibration", true)
+        set(value) = sp.edit { putBoolean("vibration", value) }
+
     /** Fewer animations and still backgrounds. */
     var reduceMotion: Boolean
         get() = sp.getBoolean("reduce_motion", false)

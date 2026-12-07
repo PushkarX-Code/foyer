@@ -130,7 +130,8 @@ object Lang {
         "Home screen" to "होम स्क्रीन", "Start-up" to "स्टार्ट-अप", "Movies and shows" to "फ़िल्में और शो", "Inputs" to "इनपुट",
         "Display and sound" to "डिस्प्ले और आवाज़", "Network and accounts" to "नेटवर्क और अकाउंट", "Remotes and accessories" to "रिमोट और एक्सेसरी",
         "Performance" to "परफ़ॉर्मेंस", "Updates" to "अपडेट", "Privacy" to "प्राइवेसी", "System" to "सिस्टम", "About" to "जानकारी",
-        "Language and accessibility" to "भाषा और सुलभता", "Language" to "भाषा", "Reduce motion" to "कम एनिमेशन",
+        "Language and accessibility" to "भाषा और सुलभता", "Feel" to "अनुभव", "Interface sounds" to "इंटरफ़ेस की आवाज़ें",
+        "Controller vibration" to "कंट्रोलर वाइब्रेशन", "Game controllers only. TV remotes can't vibrate." to "सिर्फ़ गेम कंट्रोलर। टीवी रिमोट वाइब्रेट नहीं करते।", "Language" to "भाषा", "Reduce motion" to "कम एनिमेशन",
         "Fewer animations and moving backgrounds" to "कम एनिमेशन और स्थिर बैकग्राउंड", "Spoken feedback and text size" to "बोलकर जानकारी और टेक्स्ट का आकार",
         "Home button service" to "होम बटन सेवा", "Use as home screen" to "होम स्क्रीन के रूप में इस्तेमाल करें", "Pro mode" to "प्रो मोड",
         "Pro mode: working…" to "प्रो मोड: हो रहा है…", "Run setup again" to "सेटअप फिर से चलाएँ",
@@ -241,7 +242,7 @@ object Lang {
 
         // Browser
         "Search or type a web address" to "खोजें या वेब पता लिखें", "Say a website or a search" to "वेबसाइट या खोज बोलें", "Start page" to "शुरुआती पेज",
-        "Saved to Downloads" to "डाउनलोड में सेव हुआ",
+        "Saved to Downloads" to "डाउनलोड में सेव हुआ", "Downloading" to "डाउनलोड हो रहा है",
     )
 }
 

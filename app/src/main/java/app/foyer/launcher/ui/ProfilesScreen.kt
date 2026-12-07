@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.focus.FocusRequester
@@ -135,22 +136,43 @@ fun ProfilePicker(
     // Ten seconds to choose: any button restarts the clock; then the focused profile opens.
     var touched by remember { mutableIntStateOf(0) }
     val clock = remember { androidx.compose.animation.core.Animatable(0f) }
+    // Leaving: the whole room zooms gently past you and fades, then the profile opens.
+    var leaving by remember { mutableStateOf<Profile?>(null) }
+    val out by animateFloatAsState(
+        if (leaving != null && !Motion.reduced) 1f else 0f, androidx.compose.animation.core.tween(360),
+        label = "leave", finishedListener = { v -> if (v == 1f) leaving?.let { p -> leaving = null; onChoose(p) } },
+    )
+    fun choose(p: Profile) { if (managing || Motion.reduced) onChoose(p) else leaving = p }
     LaunchedEffect(touched, managing) {
         clock.snapTo(0f)
         if (managing) return@LaunchedEffect
         clock.animateTo(1f, androidx.compose.animation.core.tween(10_000, easing = androidx.compose.animation.core.LinearEasing))
-        onChoose(profiles.getOrNull(focusedIdx) ?: current)
+        choose(profiles.getOrNull(focusedIdx) ?: current)
     }
-    Box(Modifier.fillMaxSize().drawBehind { waves(still = Motion.reduced) }.onPreviewKeyEvent { if (it.type == KeyEventType.KeyDown) touched++; false }) {
+    LaunchedEffect(Unit) { if (!managing) app.foyer.launcher.system.Feedback.play(app.foyer.launcher.system.Sound.WELCOME) }
+    // The light drifts slowly, like water.
+    val drift = if (Motion.reduced || androidx.compose.ui.platform.LocalInspectionMode.current) null else
+        androidx.compose.animation.core.rememberInfiniteTransition(label = "drift").animateFloat(
+            0f, (2 * Math.PI).toFloat(),
+            androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween<Float>(24_000, easing = androidx.compose.animation.core.LinearEasing)),
+            label = "phase",
+        )
+    Box(Modifier.fillMaxSize().drawBehind { waves(still = Motion.reduced, phase = drift?.value ?: 0f) }
+        .graphicsLayer { alpha = 1f - out; scaleX = 1f + 0.07f * out; scaleY = 1f + 0.07f * out }
+        .onPreviewKeyEvent { if (it.type == KeyEventType.KeyDown) touched++; false }) {
         Column(Modifier.align(Alignment.Center).padding(bottom = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(if (managing) "Edit profiles" else "Who's watching?", fontSize = 30.sp, fontWeight = FontWeight.Light, letterSpacing = (-0.4).sp)
+            Text(if (managing) "Edit profiles" else "Who's watching?", Modifier.arrive(60), fontSize = 30.sp, fontWeight = FontWeight.Light, letterSpacing = (-0.4).sp)
             Spacer(Modifier.height(48.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.Top) {
                 profiles.forEachIndexed { i, p ->
-                    PickTile(p.name, if (managing) "Edit" else null, p.kids, tintOf(p), { clock.value }, { focusedIdx = i }, { onChoose(p) },
-                        if (i == start) Modifier.focusRequester(first) else Modifier) { Avatar(p, it) }
+                    Box(Modifier.arrive(180 + i * 80, rise = 28f)) {
+                        PickTile(p.name, if (managing) "Edit" else null, p.kids, tintOf(p), { clock.value }, { focusedIdx = i }, { choose(p) },
+                            if (i == start) Modifier.focusRequester(first) else Modifier) { Avatar(p, it) }
+                    }
                 }
-                if (profiles.size < Profiles.MAX) PickTile("Add", null, false, Color(0xFF8B5CFF), { 0f }, { focusedIdx = profiles.size }, onAdd) { AddCircle(it) }
+                if (profiles.size < Profiles.MAX) Box(Modifier.arrive(180 + profiles.size * 80, rise = 28f)) {
+                    PickTile("Add", null, false, Color(0xFF8B5CFF), { 0f }, { focusedIdx = profiles.size }, onAdd) { AddCircle(it) }
+                }
             }
         }
         CardPill(
@@ -213,7 +235,7 @@ private fun PickTile(
 }
 
 /** Deep blue with slow ribbons of light, drawn once. */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.waves(still: Boolean = false) {
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.waves(still: Boolean = false, phase: Float = 0f) {
     drawRect(Brush.verticalGradient(listOf(Color(0xFF0B2A6B), Color(0xFF061340), Color(0xFF030716))))
     drawRect(Brush.radialGradient(listOf(Color(0xFF2E6BFF).copy(alpha = 0.35f), Color.Transparent), center = Offset(size.width * 0.5f, size.height * 0.05f), radius = size.width * 0.6f))
     val w = size.width
@@ -232,8 +254,8 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.waves(still: Boolea
     }
     if (still) return
     // A soft band and a few fine threads, like light through water.
-    ribbon(h * 0.86f, h * 0.05f, 0.3f, 0.05f, h * 0.10f)
-    for (k in 0 until 7) ribbon(h * (0.83f + k * 0.010f), h * (0.05f + k * 0.006f), 0.3f + k * 0.18f, 0.10f + (k % 3) * 0.04f, 1.2f + (k % 2))
+    ribbon(h * 0.86f, h * 0.05f, 0.3f + phase, 0.05f, h * 0.10f)
+    for (k in 0 until 7) ribbon(h * (0.83f + k * 0.010f), h * (0.05f + k * 0.006f), 0.3f + k * 0.18f + phase * (1f + k * 0.07f), 0.10f + (k % 3) * 0.04f, 1.2f + (k % 2))
 }
 
 @Composable
@@ -585,6 +607,7 @@ private fun PadKey(label: String?, icon: androidx.compose.ui.graphics.vector.Ima
 @Composable
 fun TimesUpScreen(profile: Profile, lock: KidsLock, onMore: () -> Unit, onSwitch: () -> Unit) {
     val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { app.foyer.launcher.system.Feedback.play(app.foyer.launcher.system.Sound.TIMES_UP) }
     LaunchedEffect(Unit) { focus.requestFocusWhenReady() }
     val bedtime = lock == KidsLock.BEDTIME
     Box(

@@ -213,11 +213,14 @@ object Icons {
 }
 
 /** Inter, bundled (Latin subset) so every TV renders the same type regardless of its system font. */
+/** Inter, merged with a matching Devanagari (Noto Sans Devanagari, OFL) so Hindi uses the same family. */
 val Inter = FontFamily(
+    Font(R.font.inter_light, FontWeight.Light),
     Font(R.font.inter_regular, FontWeight.Normal),
     Font(R.font.inter_medium, FontWeight.Medium),
     Font(R.font.inter_semibold, FontWeight.SemiBold),
     Font(R.font.inter_bold, FontWeight.Bold),
+    Font(R.font.inter_black, FontWeight.Black),
 )
 
 @Composable

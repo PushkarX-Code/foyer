@@ -139,6 +139,8 @@ data class SettingsModel(
     val latestBackup: String? = null,
     val language: String = "auto",
     val reduceMotion: Boolean = false,
+    val sounds: Boolean = true,
+    val vibration: Boolean = true,
     val backupMessage: String? = null,
     val hasPin: Boolean = false,
     val playlistUrl: String = "",
@@ -190,6 +192,8 @@ interface SettingsActions {
     fun backUp() {}
     fun setLanguage(code: String) {}
     fun setReduceMotion(on: Boolean) {}
+    fun setSounds(on: Boolean) {}
+    fun setVibration(on: Boolean) {}
     fun restore() {}
     fun changePin() {}
     fun setPlaylist(url: String) {}
@@ -272,6 +276,8 @@ fun SettingsScreen(vm: HomeViewModel, profile: DeviceProfile) {
         latestBackup = vm.latestBackup,
         language = vm.language,
         reduceMotion = vm.reduceMotion,
+        sounds = vm.sounds,
+        vibration = vm.vibration,
         backupMessage = vm.backupMessage,
         hasPin = vm.hasPin,
         playlistUrl = vm.playlistUrl,
@@ -301,6 +307,8 @@ fun SettingsScreen(vm: HomeViewModel, profile: DeviceProfile) {
             override fun backUp() = vm.backUp()
             override fun setLanguage(code: String) = vm.changeLanguage(code)
             override fun setReduceMotion(on: Boolean) = vm.changeReduceMotion(on)
+            override fun setSounds(on: Boolean) = vm.changeSounds(on)
+            override fun setVibration(on: Boolean) = vm.changeVibration(on)
             override fun restore() = vm.restoreBackup()
             override fun openProfiles() { vm.openPicker(); vm.toggleManage() }
             override fun changePin() = if (vm.hasPin) vm.changePin() else vm.askNewPin { }
@@ -473,6 +481,11 @@ private fun SectionBody(section: SettingsSection, m: SettingsModel, a: SettingsA
                 OptionRow("Auto", m.language == "auto", { a.setLanguage("auto") })
                 OptionRow("English", m.language == "en", { a.setLanguage("en") })
                 OptionRow("हिन्दी", m.language == "hi", { a.setLanguage("hi") })
+            }
+            Spacer(Modifier.height(12.dp))
+            Group("Feel") {
+                ToggleRow("Interface sounds", m.sounds, a::setSounds)
+                ToggleRow("Controller vibration", m.vibration, a::setVibration, subtitle = "Game controllers only. TV remotes can't vibrate.")
             }
             Spacer(Modifier.height(12.dp))
             Group {

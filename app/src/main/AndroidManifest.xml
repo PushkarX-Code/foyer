@@ -6,6 +6,8 @@
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Short pulses on a connected game controller. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- In-app updates from GitHub releases; Android asks the user to confirm each install. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Only used to test whether this TV shares "continue watching" data with launchers. -->
