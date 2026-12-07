@@ -42,7 +42,6 @@ import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.Surface
-import androidx.tv.material3.Text
 import app.foyer.launcher.data.Entry
 import app.foyer.launcher.data.Files
 import app.foyer.launcher.data.Kind

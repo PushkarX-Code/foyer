@@ -41,7 +41,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Surface
-import androidx.tv.material3.Text
 import app.foyer.launcher.ArtworkState
 import app.foyer.launcher.BuildConfig
 import app.foyer.launcher.FoyerApp
@@ -79,6 +78,7 @@ enum class SettingsSection(val label: String) {
     PERFORMANCE("Performance"),
     UPDATES("Updates"),
     PRIVACY("Privacy"),
+    ACCESS("Language and accessibility"),
     SYSTEM("System"),
     ABOUT("About"),
 }
@@ -136,6 +136,10 @@ data class SettingsModel(
     val dataSaver: Boolean = false,
     val onlyMine: Boolean = true,
     val profileCount: Int = 1,
+    val latestBackup: String? = null,
+    val language: String = "auto",
+    val reduceMotion: Boolean = false,
+    val backupMessage: String? = null,
     val hasPin: Boolean = false,
     val playlistUrl: String = "",
     val adLevel: AdBlock.Level = AdBlock.Level.OFF,
@@ -183,6 +187,10 @@ interface SettingsActions {
     fun setDataSaver(on: Boolean) {}
     fun setOnlyMine(on: Boolean) {}
     fun openProfiles() {}
+    fun backUp() {}
+    fun setLanguage(code: String) {}
+    fun setReduceMotion(on: Boolean) {}
+    fun restore() {}
     fun changePin() {}
     fun setPlaylist(url: String) {}
     fun setAdLevel(level: AdBlock.Level) {}
@@ -198,7 +206,7 @@ val Regions = listOf(
 fun SettingsScreen(vm: HomeViewModel, profile: DeviceProfile) {
     val ctx = LocalContext.current
     val app = ctx.applicationContext as FoyerApp
-    LaunchedEffect(Unit) { vm.refreshSetup() }
+    LaunchedEffect(Unit) { vm.refreshSetup(); vm.findBackup() }
     // However Settings is left (Back, a tab, the chip), the next visit starts at the top.
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { vm.leaveSettings() } }
     val links = remember {
@@ -261,6 +269,10 @@ fun SettingsScreen(vm: HomeViewModel, profile: DeviceProfile) {
         dataSaver = vm.dataSaver,
         onlyMine = vm.onlyMine,
         profileCount = vm.profiles.size,
+        latestBackup = vm.latestBackup,
+        language = vm.language,
+        reduceMotion = vm.reduceMotion,
+        backupMessage = vm.backupMessage,
         hasPin = vm.hasPin,
         playlistUrl = vm.playlistUrl,
         adLevel = vm.adLevel,
@@ -286,6 +298,10 @@ fun SettingsScreen(vm: HomeViewModel, profile: DeviceProfile) {
             override fun useAsTvScreensaver() = vm.useAsTvScreensaver()
             override fun setDataSaver(on: Boolean) = vm.changeDataSaver(on)
             override fun setOnlyMine(on: Boolean) = vm.changeOnlyMine(on)
+            override fun backUp() = vm.backUp()
+            override fun setLanguage(code: String) = vm.changeLanguage(code)
+            override fun setReduceMotion(on: Boolean) = vm.changeReduceMotion(on)
+            override fun restore() = vm.restoreBackup()
             override fun openProfiles() { vm.openPicker(); vm.toggleManage() }
             override fun changePin() = if (vm.hasPin) vm.changePin() else vm.askNewPin { }
             override fun setPlaylist(url: String) = vm.changePlaylistUrl(url)
@@ -386,6 +402,7 @@ private fun sectionIcon(s: SettingsSection): ImageVector = when (s) {
     SettingsSection.PRIVACY -> Icons.Shield
     SettingsSection.SYSTEM -> Icons.Settings
     SettingsSection.ABOUT -> Icons.Info
+    SettingsSection.ACCESS -> Icons.Globe
 }
 
 @Composable
@@ -434,7 +451,15 @@ private fun SectionBody(section: SettingsSection, m: SettingsModel, a: SettingsA
         SettingsSection.APPS -> AppsSection(m, a)
         SettingsSection.CONTENT -> ContentSection(m, a)
         SettingsSection.INPUTS -> InputsSection(m, a)
-        SettingsSection.DISPLAY, SettingsSection.NETWORK, SettingsSection.REMOTES, SettingsSection.SYSTEM -> {
+        SettingsSection.SYSTEM -> {
+            Group("Backup") {
+                SettingRow("Back up now", a::backUp, value = m.backupMessage, chevron = true)
+                SettingRow("Restore", a::restore, value = m.latestBackup ?: "None found", enabled = m.latestBackup != null, chevron = true)
+            }
+            Spacer(Modifier.height(12.dp))
+            Group { m.links[section].orEmpty().forEach { l -> SettingRow(l.title, { a.openLink(l) }, chevron = true) } }
+        }
+        SettingsSection.DISPLAY, SettingsSection.NETWORK, SettingsSection.REMOTES -> {
             val links = m.links[section].orEmpty()
             if (links.isEmpty()) Status("This TV keeps these in its own Settings app.")
             else Group { links.forEach { l -> SettingRow(l.title, { a.openLink(l) }, chevron = true) } }
@@ -443,6 +468,20 @@ private fun SectionBody(section: SettingsSection, m: SettingsModel, a: SettingsA
         SettingsSection.UPDATES -> UpdatesSection(m, a)
         SettingsSection.PRIVACY -> PrivacySection(m, a)
         SettingsSection.ABOUT -> AboutSection(m)
+        SettingsSection.ACCESS -> {
+            Group("Language") {
+                OptionRow("Auto", m.language == "auto", { a.setLanguage("auto") })
+                OptionRow("English", m.language == "en", { a.setLanguage("en") })
+                OptionRow("हिन्दी", m.language == "hi", { a.setLanguage("hi") })
+            }
+            Spacer(Modifier.height(12.dp))
+            Group {
+                ToggleRow("Reduce motion", m.reduceMotion, a::setReduceMotion, subtitle = "Fewer animations and moving backgrounds")
+                m.links[SettingsSection.SYSTEM].orEmpty().firstOrNull { it.title == "Accessibility" }?.let { l ->
+                    SettingRow("Accessibility", { a.openLink(l) }, subtitle = "Spoken feedback and text size", chevron = true)
+                }
+            }
+        }
     }
 }
 

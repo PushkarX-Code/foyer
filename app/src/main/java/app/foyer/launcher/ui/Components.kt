@@ -54,7 +54,6 @@ import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.Surface
-import androidx.tv.material3.Text
 import app.foyer.launcher.Screen
 import app.foyer.launcher.data.Title
 import app.foyer.launcher.data.TmdbImages

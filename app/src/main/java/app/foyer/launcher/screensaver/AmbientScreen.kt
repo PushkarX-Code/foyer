@@ -39,7 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.tv.material3.Text
+import app.foyer.launcher.ui.Text
 import app.foyer.launcher.FoyerApp
 import app.foyer.launcher.perf.Tier
 import app.foyer.launcher.ui.Palette

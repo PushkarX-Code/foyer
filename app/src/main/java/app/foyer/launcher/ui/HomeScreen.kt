@@ -47,7 +47,6 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.Surface
-import androidx.tv.material3.Text
 import app.foyer.launcher.ArtworkState
 import app.foyer.launcher.HomeViewModel
 import app.foyer.launcher.Screen

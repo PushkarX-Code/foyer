@@ -52,7 +52,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.Surface
-import androidx.tv.material3.Text
+import app.foyer.launcher.ui.Text
 import app.foyer.launcher.ui.Icons
 import app.foyer.launcher.ui.Inter
 import app.foyer.launcher.ui.Palette

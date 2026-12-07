@@ -30,7 +30,6 @@ import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.Surface
-import androidx.tv.material3.Text
 
 /** A short message in the top bar, such as "Update ready" or "Finish setup". */
 data class TopNotice(val text: String, val onClick: () -> Unit)

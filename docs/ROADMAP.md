@@ -112,7 +112,7 @@ Netflix or Prime. The TV's own versions of these keep working alongside Froyer.
    guide still to come.
 6. **Family and reach**: profiles with "Who's watching?" on every wake, Kids
    profiles with their own home, allowed apps, parent PIN, daily limit and
-   bedtime (done). Backup and restore, Hindi, accessibility pass still to come.
+   bedtime, backup and restore, Hindi, reduce motion and spoken labels (done).
 7. **Extras**: rename apps and icons, test patterns, engineering menus, remote
    button remapping.
 

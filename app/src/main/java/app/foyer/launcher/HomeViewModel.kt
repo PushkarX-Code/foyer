@@ -12,6 +12,7 @@ import app.foyer.launcher.screensaver.AmbientActivity
 import app.foyer.launcher.screensaver.AmbientStyle
 import app.foyer.launcher.data.Arrange
 import app.foyer.launcher.data.Builtins
+import app.foyer.launcher.data.Backup
 import app.foyer.launcher.data.KidsLock
 import app.foyer.launcher.data.Profile
 import app.foyer.launcher.data.Profiles
@@ -1147,6 +1148,64 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             val service = full.providers.firstNotNullOfOrNull { Services.forProviderName(it)?.takeIf { s -> s in allowed } } ?: allowed.firstOrNull() ?: return@launch
             val pkg = service.packages.first { it in current.apps }
             perform(Watch.Open(service.label, pkg, full))
+        }
+    }
+
+    /* ---------- Language and accessibility ---------- */
+
+    var language by mutableStateOf(foyer.prefs.language)
+        private set
+    var reduceMotion by mutableStateOf(foyer.prefs.reduceMotion)
+        private set
+
+    fun changeLanguage(code: String) {
+        foyer.prefs.language = code
+        language = code
+        app.foyer.launcher.ui.Lang.setting = code
+    }
+
+    fun changeReduceMotion(on: Boolean) {
+        foyer.prefs.reduceMotion = on
+        reduceMotion = on
+        app.foyer.launcher.ui.Motion.reduced = on
+    }
+
+    /* ---------- Backup and restore ---------- */
+
+    /** Result of the last backup or restore, in plain words. */
+    var backupMessage by mutableStateOf<String?>(null)
+        private set
+    /** The newest backup found, as a date, or null. */
+    var latestBackup by mutableStateOf<String?>(null)
+        private set
+
+    private fun backupDate(f: java.io.File) =
+        java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(f.lastModified()))
+
+    fun findBackup() {
+        if (!Files.canReadAll(foyer)) { latestBackup = null; return }
+        viewModelScope.launch { latestBackup = withContext(Dispatchers.IO) { runCatching { Backup.latest(foyer) }.getOrNull() }?.let(::backupDate) }
+    }
+
+    fun backUp() {
+        if (!Files.canReadAll(foyer)) { allowFileAccess(); return }
+        viewModelScope.launch {
+            val f = withContext(Dispatchers.IO) { runCatching { Backup.save(foyer, foyer.prefs) }.getOrNull() }
+            backupMessage = if (f != null) "Saved to ${if (f.absolutePath.contains("Download")) "this TV" else "the USB drive"}" else "Couldn't save the backup"
+            findBackup()
+        }
+    }
+
+    /** Puts the newest backup back, then restarts Froyer so every screen reloads it. */
+    fun restoreBackup() {
+        if (!Files.canReadAll(foyer)) { allowFileAccess(); return }
+        viewModelScope.launch {
+            val ok = withContext(Dispatchers.IO) { runCatching { Backup.latest(foyer)?.let { Backup.restore(foyer, it) } ?: false }.getOrDefault(false) }
+            if (!ok) { backupMessage = "No backup found"; return@launch }
+            foyer.packageManager.getLaunchIntentForPackage(foyer.packageName)
+                ?.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                ?.let { Apps.start(foyer, it) }
+            Runtime.getRuntime().exit(0)
         }
     }
 

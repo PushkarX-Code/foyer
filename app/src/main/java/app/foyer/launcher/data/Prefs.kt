@@ -31,6 +31,16 @@ class Prefs(private val context: Context) {
         get() = sp.getBoolean("kids_seeded", false)
         set(value) = sp.edit { putBoolean("kids_seeded", value) }
 
+    /** "auto" (the TV's language), "en" or "hi". */
+    var language: String
+        get() = sp.getString("language", "auto") ?: "auto"
+        set(value) = sp.edit { putString("language", value) }
+
+    /** Fewer animations and still backgrounds. */
+    var reduceMotion: Boolean
+        get() = sp.getBoolean("reduce_motion", false)
+        set(value) = sp.edit { putBoolean("reduce_motion", value) }
+
     var profiles: String
         get() = sp.getString("profiles", "[]") ?: "[]"
         set(value) = sp.edit { putString("profiles", value) }

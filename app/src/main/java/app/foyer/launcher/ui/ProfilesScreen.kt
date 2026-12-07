@@ -16,6 +16,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -36,7 +38,6 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.Surface
-import androidx.tv.material3.Text
 import app.foyer.launcher.data.KidsLock
 import app.foyer.launcher.data.Profile
 import app.foyer.launcher.data.Profiles
@@ -96,7 +97,8 @@ fun ProfileChipButton(chip: ProfileChip) {
     var focused by remember { mutableStateOf(false) }
     Surface(
         onClick = chip.onClick,
-        modifier = Modifier.size(34.dp).onFocusChanged { focused = it.isFocused },
+        modifier = Modifier.size(34.dp).onFocusChanged { focused = it.isFocused }
+            .semantics { contentDescription = Lang.t("Switch profile") + ", " + chip.profile.name },
         shape = ClickableSurfaceDefaults.shape(CircleShape),
         colors = ClickableSurfaceDefaults.colors(containerColor = Color.Transparent, focusedContainerColor = Color.Transparent),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.12f),
@@ -139,7 +141,7 @@ fun ProfilePicker(
         clock.animateTo(1f, androidx.compose.animation.core.tween(10_000, easing = androidx.compose.animation.core.LinearEasing))
         onChoose(profiles.getOrNull(focusedIdx) ?: current)
     }
-    Box(Modifier.fillMaxSize().drawBehind { waves() }.onPreviewKeyEvent { if (it.type == KeyEventType.KeyDown) touched++; false }) {
+    Box(Modifier.fillMaxSize().drawBehind { waves(still = Motion.reduced) }.onPreviewKeyEvent { if (it.type == KeyEventType.KeyDown) touched++; false }) {
         Column(Modifier.align(Alignment.Center).padding(bottom = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(if (managing) "Edit profiles" else "Who's watching?", fontSize = 30.sp, fontWeight = FontWeight.Light, letterSpacing = (-0.4).sp)
             Spacer(Modifier.height(48.dp))
@@ -171,8 +173,9 @@ private fun PickTile(
     modifier: Modifier = Modifier, art: @Composable (Dp) -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
-    val glow by animateFloatAsState(if (focused) 1f else 0f, label = "glow")
-    val grow by animateFloatAsState(if (focused) 1.14f else 1f, label = "grow")
+    val still = Motion.reduced
+    val glow by animateFloatAsState(if (focused) 1f else 0f, if (still) androidx.compose.animation.core.snap() else androidx.compose.animation.core.spring(), label = "glow")
+    val grow by animateFloatAsState(if (focused) 1.14f else 1f, if (still) androidx.compose.animation.core.snap() else androidx.compose.animation.core.spring(), label = "grow")
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(150.dp)) {
         Box(Modifier.size(150.dp), contentAlignment = Alignment.Center) {
             Box(Modifier.requiredSize(230.dp).graphicsLayer { alpha = glow }.background(Brush.radialGradient(listOf(tint.copy(alpha = 0.45f), Color.Transparent))))
@@ -189,7 +192,8 @@ private fun PickTile(
                 }
                 Surface(
                     onClick = onClick,
-                    modifier = modifier.size(112.dp).onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocus() },
+                    modifier = modifier.size(112.dp).onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocus() }
+                        .semantics { contentDescription = Lang.t(name) + if (kids) ", " + Lang.t("Kids") else "" },
                     shape = ClickableSurfaceDefaults.shape(CircleShape),
                     colors = ClickableSurfaceDefaults.colors(containerColor = Color.Transparent, focusedContainerColor = Color.Transparent),
                     scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
@@ -209,7 +213,7 @@ private fun PickTile(
 }
 
 /** Deep blue with slow ribbons of light, drawn once. */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.waves() {
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.waves(still: Boolean = false) {
     drawRect(Brush.verticalGradient(listOf(Color(0xFF0B2A6B), Color(0xFF061340), Color(0xFF030716))))
     drawRect(Brush.radialGradient(listOf(Color(0xFF2E6BFF).copy(alpha = 0.35f), Color.Transparent), center = Offset(size.width * 0.5f, size.height * 0.05f), radius = size.width * 0.6f))
     val w = size.width
@@ -226,6 +230,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.waves() {
         drawPath(path, Brush.horizontalGradient(listOf(Color.Transparent, Color(0xFF8FB8FF).copy(alpha = alpha), Color(0xFFCFE0FF).copy(alpha = alpha * 1.3f), Color.Transparent)),
             style = androidx.compose.ui.graphics.drawscope.Stroke(width = width))
     }
+    if (still) return
     // A soft band and a few fine threads, like light through water.
     ribbon(h * 0.86f, h * 0.05f, 0.3f, 0.05f, h * 0.10f)
     for (k in 0 until 7) ribbon(h * (0.83f + k * 0.010f), h * (0.05f + k * 0.006f), 0.3f + k * 0.18f, 0.10f + (k % 3) * 0.04f, 1.2f + (k % 2))
@@ -525,7 +530,7 @@ fun PinPad(create: Boolean, onSubmit: (String) -> Boolean, onCancel: () -> Unit)
             Spacer(Modifier.height(16.dp))
             Text(title, fontSize = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.6).sp)
             Spacer(Modifier.height(18.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(Modifier.semantics { contentDescription = "${digits.length} / 4" }, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 repeat(4) { i ->
                     val filled = i < digits.length
                     Box(Modifier.size(14.dp).then(

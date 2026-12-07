@@ -38,7 +38,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
 import androidx.tv.material3.Icon
-import androidx.tv.material3.Text
+import app.foyer.launcher.ui.Text
 import app.foyer.launcher.FoyerApp
 import app.foyer.launcher.ui.FroyerTheme
 import app.foyer.launcher.ui.Icons

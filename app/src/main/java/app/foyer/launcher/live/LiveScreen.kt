@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Surface
-import androidx.tv.material3.Text
+import app.foyer.launcher.ui.Text
 import app.foyer.launcher.Screen
 import app.foyer.launcher.perf.DeviceProfile
 import app.foyer.launcher.ui.AllTabs

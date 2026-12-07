@@ -60,6 +60,8 @@ class FoyerApp : Application() {
                     .build())
             }
             .build()
+        app.foyer.launcher.ui.Lang.setting = prefs.language
+        app.foyer.launcher.ui.Motion.reduced = prefs.reduceMotion
         tmdb = Tmdb(BuildConfig.TMDB_TOKEN, http, cacheDir.resolve("tmdb.json"))
         applyProfile(DeviceProfile.detect(this, prefs.tierOverride).copy(dataSaver = prefs.dataSaver))
         SleepTimer.init(this, prefs)
@@ -113,7 +115,7 @@ class FoyerApp : Application() {
                     .maxSizeBytes(150L * 1024 * 1024)
                     .build()
             }
-            .crossfade(p.crossfade)
+            .crossfade(p.crossfade && !prefs.reduceMotion)
             .allowRgb565(p.allowRgb565)
             .build()
         old?.shutdown()

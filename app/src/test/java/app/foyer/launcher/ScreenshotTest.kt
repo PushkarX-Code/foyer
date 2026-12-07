@@ -570,4 +570,19 @@ class ScreenshotTest {
             }
         }
     }
+
+    private fun hindi(block: @Composable () -> Unit) = paparazzi.snapshot {
+        app.foyer.launcher.ui.Lang.setting = "hi"
+        Frame { block() }
+    }
+
+    @org.junit.After fun englishAgain() { app.foyer.launcher.ui.Lang.setting = "auto" }
+
+    @Test fun hindiPicker() = hindi { app.foyer.launcher.ui.ProfilePicker(family, family[0], false, {}, {}, {}) }
+
+    @Test fun hindiSettings() = hindi {
+        SettingsContent(settingsModel().copy(language = "hi"), object : SettingsActions {}, initialSection = SettingsSection.ACCESS)
+    }
+
+    @Test fun hindiHome() = hindi { FullHome(fullState()) }
 }

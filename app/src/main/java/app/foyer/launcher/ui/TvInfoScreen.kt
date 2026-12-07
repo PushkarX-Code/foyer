@@ -31,7 +31,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.tv.material3.Text
 import app.foyer.launcher.data.Files
 import app.foyer.launcher.data.Volume
 import app.foyer.launcher.system.Detail
