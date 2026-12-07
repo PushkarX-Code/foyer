@@ -973,13 +973,13 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     /* ---------- Profiles and Kids ---------- */
 
-    var profiles by mutableStateOf(Profiles.fromJson(foyer.prefs.profiles))
+    var profiles by mutableStateOf(loadProfiles())
         private set
     var current by mutableStateOf(profiles.firstOrNull { it.id == foyer.prefs.profileId } ?: profiles.first())
         private set
     val isKids: Boolean get() = current.kids
     /** "Who's watching?" is showing. When [pickerForced] (start-up, wake), Back can't close it. */
-    var pickerOpen by mutableStateOf(foyer.prefs.onboarded && profiles.size > 1)
+    var pickerOpen by mutableStateOf(foyer.prefs.onboarded && Profiles.asksOnWake(profiles, current))
         private set
     var pickerForced by mutableStateOf(pickerOpen)
         private set
@@ -1000,8 +1000,18 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         private set
     val hasPin: Boolean get() = foyer.prefs.pinHash.isNotBlank()
 
+    private fun loadProfiles(): List<Profile> {
+        var list = Profiles.fromJson(foyer.prefs.profiles)
+        if (!foyer.prefs.kidsSeeded) {
+            if (list.none { it.kids }) list = list + Profiles.defaultKids { Apps.isInstalled(foyer, it) }
+            foyer.prefs.profiles = Profiles.toJson(list)
+            foyer.prefs.kidsSeeded = true
+        }
+        return list
+    }
+
     fun openPicker(forced: Boolean = false) {
-        if (forced && profiles.size < 2) return
+        if (forced && !Profiles.asksOnWake(profiles, current)) return
         pickerOpen = true
         pickerForced = forced
     }
@@ -1013,7 +1023,12 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun chooseProfile(p: Profile) {
         if (managing) { startEdit(p); return }
-        if (current.kids && !p.kids && hasPin) askPin { switchTo(p) } else switchTo(p)
+        when {
+            current.kids && !p.kids && hasPin -> askPin { switchTo(p) }
+            // Kids is locked by the parent PIN, so one is set before the first visit.
+            p.kids && !hasPin -> askNewPin { switchTo(p) }
+            else -> switchTo(p)
+        }
     }
 
     /** Edit mode on the picker. From a Kids profile, a parent's PIN is needed first. */

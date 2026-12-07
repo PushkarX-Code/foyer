@@ -26,6 +26,11 @@ class Prefs(private val context: Context) {
         runCatching { context.deleteSharedPreferences("foyer_p_$id") }
     }
 
+    /** The ready-made Kids profile has been added once (it isn't re-added if deleted). */
+    var kidsSeeded: Boolean
+        get() = sp.getBoolean("kids_seeded", false)
+        set(value) = sp.edit { putBoolean("kids_seeded", value) }
+
     var profiles: String
         get() = sp.getString("profiles", "[]") ?: "[]"
         set(value) = sp.edit { putString("profiles", value) }

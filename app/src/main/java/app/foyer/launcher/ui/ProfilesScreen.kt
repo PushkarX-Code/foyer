@@ -127,9 +127,9 @@ fun ProfilePicker(
             Row(horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.Top) {
                 val start = profiles.indexOfFirst { it.id == current.id }.coerceAtLeast(0)
                 profiles.forEachIndexed { i, p ->
-                    PickTile(p.name, if (managing) "Edit" else null, p.kids, { onChoose(p) }, if (i == start) Modifier.focusRequester(first) else Modifier) { Avatar(p, it) }
+                    PickTile(p.name, if (managing) "Edit" else null, p.kids, tintOf(p), { onChoose(p) }, if (i == start) Modifier.focusRequester(first) else Modifier) { Avatar(p, it) }
                 }
-                if (profiles.size < Profiles.MAX) PickTile("Add", null, false, onAdd) { AddCircle(it) }
+                if (profiles.size < Profiles.MAX) PickTile("Add", null, false, Color(0xFF8B5CFF), onAdd) { AddCircle(it) }
             }
         }
         CardPill(
@@ -138,6 +138,9 @@ fun ProfilePicker(
         )
     }
 }
+
+private fun tintOf(p: Profile): Color =
+    if (p.face == Profiles.KIDS_FACE) Color(0xFFFF4FA3) else Color(Profiles.colours[p.colour.mod(Profiles.colours.size)].first)
 
 /** Deep blue with slow ribbons of light, drawn once. */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.waves() {
@@ -163,14 +166,14 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.waves() {
 }
 
 @Composable
-private fun PickTile(name: String, action: String?, kids: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, art: @Composable (Dp) -> Unit) {
+private fun PickTile(name: String, action: String?, kids: Boolean, tint: Color, onClick: () -> Unit, modifier: Modifier = Modifier, art: @Composable (Dp) -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val glow by animateFloatAsState(if (focused) 1f else 0f, label = "glow")
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(150.dp)) {
         Box(Modifier.size(150.dp), contentAlignment = Alignment.Center) {
-            Box(Modifier.size(150.dp).graphicsLayer { alpha = glow }.background(Brush.radialGradient(listOf(Color(0xFF9CC2FF).copy(alpha = 0.35f), Color.Transparent))))
-            // White ring just outside the enlarged avatar.
-            if (focused) Box(Modifier.size(142.dp).border(3.dp, Color.White, CircleShape))
+            Box(Modifier.requiredSize(230.dp).graphicsLayer { alpha = glow }.background(Brush.radialGradient(listOf(tint.copy(alpha = 0.45f), Color.Transparent))))
+            // A fine, soft ring with a small gap around the enlarged avatar.
+            if (focused) Box(Modifier.size(146.dp).border(2.5.dp, Color.White.copy(alpha = 0.45f), CircleShape))
             Surface(
                 onClick = onClick,
                 modifier = modifier.size(112.dp).onFocusChanged { focused = it.isFocused },

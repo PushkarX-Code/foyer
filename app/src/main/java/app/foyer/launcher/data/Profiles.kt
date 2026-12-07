@@ -53,6 +53,16 @@ object Profiles {
 
     fun default(name: String = "Me") = Profile(MAIN, name, 0)
 
+    /** Kid-safe apps a new Kids profile may open from the start (YouTube Kids, on TV and phone builds). */
+    val kidApps = listOf("com.google.android.youtube.tvkids", "com.google.android.apps.youtube.kids")
+
+    /** The Kids profile every TV starts with: KIDS avatar, kid-safe apps only, kid-rated titles. */
+    fun defaultKids(installed: (String) -> Boolean) =
+        Profile("kids", "Kids", colour = 1, face = KIDS_FACE, kids = true, apps = kidApps.filter(installed).toSet())
+
+    /** "Who's watching?" appears on start and wake only when there's a choice to make. */
+    fun asksOnWake(list: List<Profile>, current: Profile) = list.count { !it.kids } >= 2 || current.kids
+
     fun fromJson(text: String?): List<Profile> {
         val arr = runCatching { JSONArray(text ?: "[]") }.getOrDefault(JSONArray())
         val list = (0 until arr.length()).mapNotNull { i ->
