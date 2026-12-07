@@ -39,6 +39,14 @@ object Apps {
             }
             out += app
         }
+        // Apps made for phones that were installed on the TV anyway (sideloaded) still belong here.
+        val phone = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        for (ri in pm.queryIntentActivities(phone, 0)) {
+            val pkg = ri.activityInfo.packageName
+            if (pkg == context.packageName || !seen.add(pkg)) continue
+            val label = ri.loadLabel(pm).toString()
+            out += TvApp(pkg, label, ri.loadIcon(pm).toBitmap(128, 128, Bitmap.Config.ARGB_8888).asImageBitmap(), false, isGame(ri.activityInfo.applicationInfo))
+        }
         // Froyer's own tools follow the TV's apps until the user moves them.
         return out.sortedWith(compareBy<TvApp> { Services.rank(it.pkg) }.thenBy { it.label.lowercase() }) + Builtins.all
     }

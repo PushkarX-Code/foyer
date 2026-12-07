@@ -1,5 +1,5 @@
 <resources>
     <string name="app_name">Froyer</string>
     <string name="redirect_label">Froyer Home button</string>
-    <string name="redirect_description">Opens Froyer when you press Home or turn on the TV. It only checks which app just opened, never what is on screen, and does nothing else.</string>
+    <string name="redirect_description">Opens Froyer when you press Home or turn on the TV, runs the remote button shortcuts you set, and keeps a Kids profile to its allowed apps. It only checks which app just opened and which button was pressed, never what is on screen.</string>
 </resources>

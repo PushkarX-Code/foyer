@@ -290,6 +290,8 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         if (safe) return
+        // Apps may have been installed or removed while Froyer was in the background.
+        vm.refreshApps()
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_PACKAGE_ADDED)
             addAction(Intent.ACTION_PACKAGE_REMOVED)

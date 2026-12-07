@@ -107,6 +107,7 @@ class HomeRedirectService : AccessibilityService() {
     override fun onKeyEvent(event: KeyEvent): Boolean {
         val code = event.keyCode
         if (!RemoteKeys.canMap(code) || !::prefs.isInitialized) return false
+        if (RemoteKeys.capture == null && keyMap().isEmpty()) return false
         RemoteKeys.capture?.let { cb ->
             if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
                 RemoteKeys.capture = null
@@ -115,9 +116,19 @@ class HomeRedirectService : AccessibilityService() {
             return true
         }
         if (CrashGuard(this).safeMode) return false
-        val action = RemoteKeys.parse(prefs.keyMap)[code] ?: return false
+        val action = keyMap()[code] ?: return false
         if (event.action == KeyEvent.ACTION_UP && event.repeatCount == 0) perform(action)
         return true
+    }
+
+    private var keyJson = ""
+    private var keys: Map<Int, KeyAction> = emptyMap()
+
+    /** The shortcut list, re-read only when it changed. */
+    private fun keyMap(): Map<Int, KeyAction> {
+        val j = prefs.keyMap
+        if (j != keyJson) { keyJson = j; keys = RemoteKeys.parse(j) }
+        return keys
     }
 
     private fun perform(a: KeyAction) {
