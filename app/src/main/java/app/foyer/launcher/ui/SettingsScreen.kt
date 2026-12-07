@@ -134,6 +134,8 @@ data class SettingsModel(
     /** A picture from the chosen style for the preview card. */
     val ambientPreview: Any? = null,
     val dataSaver: Boolean = false,
+    val onlyMine: Boolean = true,
+    val playlistUrl: String = "",
     val adLevel: AdBlock.Level = AdBlock.Level.OFF,
     val adMessage: String? = null,
 )
@@ -177,6 +179,8 @@ interface SettingsActions {
     fun startScreensaver() {}
     fun useAsTvScreensaver() {}
     fun setDataSaver(on: Boolean) {}
+    fun setOnlyMine(on: Boolean) {}
+    fun setPlaylist(url: String) {}
     fun setAdLevel(level: AdBlock.Level) {}
 }
 
@@ -251,6 +255,8 @@ fun SettingsScreen(vm: HomeViewModel, profile: DeviceProfile) {
         weatherCity = vm.weatherCity,
         dreamMessage = vm.dreamMessage,
         dataSaver = vm.dataSaver,
+        onlyMine = vm.onlyMine,
+        playlistUrl = vm.playlistUrl,
         adLevel = vm.adLevel,
         adMessage = vm.adMessage,
         ambientPreview = androidx.compose.runtime.produceState<Any?>(null, vm.ambientStyle) {
@@ -273,6 +279,8 @@ fun SettingsScreen(vm: HomeViewModel, profile: DeviceProfile) {
             override fun startScreensaver() = vm.startScreensaver()
             override fun useAsTvScreensaver() = vm.useAsTvScreensaver()
             override fun setDataSaver(on: Boolean) = vm.changeDataSaver(on)
+            override fun setOnlyMine(on: Boolean) = vm.changeOnlyMine(on)
+            override fun setPlaylist(url: String) = vm.changePlaylistUrl(url)
             override fun setAdLevel(level: AdBlock.Level) = vm.changeAdLevel(level)
             override fun setTier(tier: Tier?) = app.setTier(tier)
             override fun openRedirectSettings() { vm.openRedirectSettings() }
@@ -594,6 +602,8 @@ private fun AppsSection(m: SettingsModel, a: SettingsActions) {
 
 @Composable
 private fun ContentSection(m: SettingsModel, a: SettingsActions) {
+    Group { ToggleRow("Only what I can watch", m.onlyMine, a::setOnlyMine, subtitle = "On services installed on this TV") }
+    Group("Live") { TextFieldRow("Your playlist", m.playlistUrl, "M3U link", a::setPlaylist) }
     Group("Region") {
         OptionRow("Auto", m.regionOverride == null, { a.setRegion(null) }, subtitle = Regions.firstOrNull { it.first == m.region }?.second ?: m.region)
         Regions.forEach { (code, name) -> OptionRow(name, m.regionOverride == code, { a.setRegion(code) }) }

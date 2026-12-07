@@ -85,6 +85,7 @@ fun HomeScreen(vm: HomeViewModel, profile: DeviceProfile, loader: ImageLoader) {
             recents = if (vm.showRecentOnHome) vm.recents else emptyList(),
             rows = vm.appRows.map { it.name to vm.rowApps(it) }.filter { it.second.isNotEmpty() },
             games = if (vm.showGamesOnHome) vm.apps.filter { it.isGame } else emptyList(),
+            forYou = vm.forYou,
             movingPkg = vm.movingPkg,
             focusPkg = vm.focusPkg,
             focusTick = vm.focusTick,
@@ -125,6 +126,8 @@ data class HomeState(
     /** The user's own rows: name and apps. */
     val rows: List<Pair<String, List<TvApp>>> = emptyList(),
     val games: List<TvApp> = emptyList(),
+    /** Recommendations from what you open and save. */
+    val forYou: List<Title> = emptyList(),
     val movingPkg: String? = null,
     val focusPkg: String? = null,
     val focusTick: Int = 0,
@@ -211,6 +214,19 @@ fun HomeContent(
                 RowTitle("Recently used")
                 AppsRow(state.recents, profile, state, onLaunchApp, onAppFocus, onAppMenu, onMove, onDrop, movable = false, keyPrefix = "r")
                 Spacer(Modifier.height(2.dp))
+            }
+
+            if (showHero && state.forYou.isNotEmpty()) {
+                RowTitle("For you")
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 48.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    itemsIndexed(state.forYou, key = { _, t -> "fy" + t.type + t.id }) { _, t ->
+                        TitleCard(title = t, profile = profile, loader = loader, onFocus = { onPreview(t) }, onClick = { onPerform(actionFor(t)) })
+                    }
+                }
+                Spacer(Modifier.height(18.dp))
             }
 
             if (showHero) {

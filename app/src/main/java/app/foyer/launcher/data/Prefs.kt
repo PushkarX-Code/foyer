@@ -124,6 +124,26 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("data_saver", false)
         set(value) = sp.edit { putBoolean("data_saver", value) }
 
+    /** Titles opened from Froyer, newest first, as TMDB JSON: the seeds for For you. Never leaves the TV. */
+    var watched: String
+        get() = sp.getString("watched", "[]") ?: "[]"
+        set(value) = sp.edit { putString("watched", value) }
+
+    /** Show only films and series on services installed on this TV. */
+    var onlyMine: Boolean
+        get() = sp.getBoolean("only_mine", true)
+        set(value) = sp.edit { putBoolean("only_mine", value) }
+
+    /** Live channels saved as favourites, by stream address. */
+    var liveFavourites: Set<String>
+        get() = sp.getStringSet("live_favourites", emptySet()).orEmpty()
+        set(value) = sp.edit { putStringSet("live_favourites", value) }
+
+    /** The user's own playlist link for Live, or blank. */
+    var playlistUrl: String
+        get() = sp.getString("playlist_url", "") ?: ""
+        set(value) = sp.edit { putString("playlist_url", value) }
+
     var ambientStyle: String
         get() = sp.getString("ambient_style", "NATURE") ?: "NATURE"
         set(value) = sp.edit { putString("ambient_style", value) }

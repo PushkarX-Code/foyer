@@ -107,8 +107,9 @@ Netflix or Prime. The TV's own versions of these keep working alongside Froyer.
 4. **Tools** (done): USB pop-up and Files, TV info and speed test, app
    manager and debloat centre, data saver, TV-wide ad and tracker blocker,
    Froyer Browser.
-5. **Watching** (about 8 days): exact-title opening, only services you have,
-   on-device recommendations, Live tab with guide and your own playlists.
+5. **Watching** (done): exact-title opening, only services you have,
+   on-device recommendations, Live tab with your own playlists. Programme
+   guide still to come.
 6. **Family and reach** (about 6 days): Froyer profiles, kids profile with PIN,
    time limit and bedtime, backup and restore, Hindi, accessibility pass.
 7. **Extras**: rename apps and icons, test patterns, engineering menus, remote

@@ -12,6 +12,11 @@ import app.foyer.launcher.screensaver.AmbientActivity
 import app.foyer.launcher.screensaver.AmbientStyle
 import app.foyer.launcher.data.Arrange
 import app.foyer.launcher.data.Builtins
+import app.foyer.launcher.live.Channel
+import app.foyer.launcher.live.LiveState
+import app.foyer.launcher.live.LiveTv
+import app.foyer.launcher.live.PlayerActivity
+import app.foyer.launcher.data.JustWatch
 import app.foyer.launcher.browser.BrowserActivity
 import app.foyer.launcher.data.Debloat
 import app.foyer.launcher.data.GroupState
@@ -38,6 +43,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import app.foyer.launcher.system.CheckResult
 import app.foyer.launcher.system.CompatReport
@@ -59,7 +67,7 @@ import app.foyer.launcher.ui.SettingsSection
 import org.json.JSONArray
 import java.util.Locale
 
-enum class Screen { HOME, MOVIES, SHOWS, APPS, LIBRARY, SETTINGS, SEARCH, FILES, TVINFO, APPMANAGER }
+enum class Screen { HOME, MOVIES, SHOWS, LIVE, APPS, LIBRARY, SETTINGS, SEARCH, FILES, TVINFO, APPMANAGER }
 
 enum class ArtworkState { LOADING, READY, NO_KEY, FAILED }
 
@@ -67,7 +75,8 @@ enum class UpdateState { IDLE, CHECKING, CHECK_FAILED, UP_TO_DATE, AVAILABLE, NE
 
 /** What the hero's main button does for a title. */
 sealed interface Watch {
-    data class Open(val label: String, val pkg: String) : Watch
+    /** Opens [pkg]; with a [title], at that title's own page where the app allows it. */
+    data class Open(val label: String, val pkg: String, val title: Title? = null) : Watch
     data class Install(val label: String, val pkg: String) : Watch
     data class Search(val query: String) : Watch
     /** Details still loading: pressing it looks them up, then opens the right app. */
@@ -376,11 +385,12 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private fun reloadContent() {
         providerIds = null; shelves.clear(); preferred.clear()
         foyer.cacheDir.listFiles()?.filter { it.name == "tmdb.json" || it.name.startsWith("browse_") }?.forEach { it.delete() }
-        rows = emptyMap(); rowsState = emptyMap(); browseHero = emptyMap()
+        rows = emptyMap(); rowsState = emptyMap(); browseHero = emptyMap(); forYou = emptyList()
         detailCache.clear()
         hero = null; titles = emptyList()
         artwork = ArtworkState.LOADING
         loadTitles()
+        refreshForYou()
     }
 
     val hasArtwork: Boolean get() = foyer.tmdb.enabled
@@ -389,7 +399,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         if (!foyer.tmdb.enabled || rowsState[type] == ArtworkState.READY || rowsState[type] == ArtworkState.LOADING) return
         rowsState = rowsState + (type to ArtworkState.LOADING)
         viewModelScope.launch {
-            val result = runCatching { foyer.tmdb.browse(type, region(), foyer.cacheDir.resolve("browse_$type.json")) }.getOrNull()
+            val filter = myProviderFilter()
+            val result = runCatching { foyer.tmdb.browse(type, region(), foyer.cacheDir.resolve("browse_${type}_${filter?.hashCode() ?: 0}.json"), filter) }.getOrNull()
             if (result.isNullOrEmpty()) {
                 rowsState = rowsState + (type to ArtworkState.FAILED)
             } else {
@@ -434,6 +445,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     fun toggleMyList(t: Title) {
         myList = if (inMyList(t)) myList.filterNot { it.id == t.id && it.type == t.type } else listOf(t) + myList
         foyer.prefs.myList = foyer.tmdb.serialize(myList).toString()
+        refreshForYou()
     }
 
     private fun key(t: Title) = "${t.type}:${t.id}"
@@ -949,6 +961,97 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         SleepTimer.set(foyer, foyer.prefs, SleepTimer.next(left))
     }
 
+    /* ---------- Live TV ---------- */
+
+    var liveRows by mutableStateOf<List<Pair<String, List<Channel>>>>(emptyList())
+        private set
+    var liveState by mutableStateOf(LiveState.LOADING)
+        private set
+    var playlistUrl by mutableStateOf(foyer.prefs.playlistUrl)
+        private set
+    private var liveChannels: List<Channel> = emptyList()
+
+    fun loadLive(force: Boolean = false) {
+        if (!force && liveChannels.isNotEmpty()) { liveRows = LiveTv.rows(liveChannels, foyer.prefs.liveFavourites); return }
+        liveState = LiveState.LOADING
+        viewModelScope.launch {
+            val sources = listOfNotNull(foyer.prefs.playlistUrl.ifBlank { null }, LiveTv.countryPlaylist(region()))
+            liveChannels = sources.flatMap { LiveTv.load(foyer.http, it, foyer.cacheDir) }.distinctBy { it.url }
+            liveRows = LiveTv.rows(liveChannels, foyer.prefs.liveFavourites)
+            liveState = if (liveRows.isEmpty()) LiveState.EMPTY else LiveState.READY
+        }
+    }
+
+    fun playChannel(list: List<Channel>, index: Int) {
+        LiveTv.playing = list
+        Apps.start(foyer, android.content.Intent(foyer, PlayerActivity::class.java)
+            .putExtra("index", index).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    fun changePlaylistUrl(url: String) {
+        foyer.prefs.playlistUrl = url.trim()
+        playlistUrl = url.trim()
+        liveChannels = emptyList()
+        loadLive(force = true)
+    }
+
+    /* ---------- For you and only-what-you-can-watch ---------- */
+
+    var onlyMine by mutableStateOf(foyer.prefs.onlyMine)
+        private set
+    var forYou by mutableStateOf<List<Title>>(emptyList())
+        private set
+
+    fun changeOnlyMine(on: Boolean) {
+        foyer.prefs.onlyMine = on
+        onlyMine = on
+        reloadContent()
+    }
+
+    private fun installedServices() = Services.all.filter { s -> s.packages.any { Apps.isInstalled(foyer, it) } }
+
+    /** True when the title streams on a service installed here, or when the filter is off. */
+    private fun watchable(t: Title): Boolean {
+        if (!onlyMine) return true
+        val mine = installedServices()
+        if (mine.isEmpty()) return true
+        return t.providers.any { p -> Services.forProviderName(p) in mine }
+    }
+
+    /** TMDB provider ids of the installed services, as "8|119|122", or null when it can't be worked out. */
+    private suspend fun myProviderFilter(): String? {
+        if (!onlyMine) return null
+        val ids = providerIds ?: runCatching { foyer.tmdb.providerIds(region()) }.getOrNull()
+            ?.takeIf { it.isNotEmpty() }?.also { providerIds = it } ?: return null
+        val mine = installedServices().flatMap { ids[it.label].orEmpty().take(1) }
+        return mine.takeIf { it.isNotEmpty() }?.joinToString("|")
+    }
+
+    private fun watchedTitles(): List<Title> = runCatching { foyer.tmdb.parse(JSONArray(foyer.prefs.watched)) }.getOrDefault(emptyList())
+
+    private fun rememberWatched(t: Title) {
+        val list = (listOf(t) + watchedTitles().filterNot { it.id == t.id && it.type == t.type }).take(12)
+        foyer.prefs.watched = foyer.tmdb.serialize(list).toString()
+        refreshForYou()
+    }
+
+    /** Recommendations worked out on the TV from what you open and save; nothing is sent about you. */
+    fun refreshForYou() {
+        if (!foyer.tmdb.enabled) return
+        viewModelScope.launch {
+            val seeds = (watchedTitles() + myList).distinctBy { key(it) }.take(4)
+            if (seeds.isEmpty()) { forYou = emptyList(); return@launch }
+            val seen = (seeds + myList).map { key(it) }.toSet()
+            val candidates = seeds.flatMap { s -> runCatching { foyer.tmdb.recommendations(s.type, s.id) }.getOrDefault(emptyList()).take(8) }
+                .distinctBy { key(it) }.filter { key(it) !in seen }.take(16)
+            val gate = kotlinx.coroutines.sync.Semaphore(4)
+            val detailedList = kotlinx.coroutines.coroutineScope {
+                candidates.map { c -> async { gate.withPermit { detailed(c) } } }.awaitAll()
+            }
+            forYou = detailedList.filter { it.detailed && it.providers.isNotEmpty() && watchable(it) }.take(12)
+        }
+    }
+
     /* ---------- Top Shelf ---------- */
 
     private var providerIds: Map<String, List<Int>>? = null
@@ -1004,7 +1107,9 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun show(list: List<Title>) {
+    private fun show(all: List<Title>) {
+        // Only what streams on services installed here, unless that leaves too little to show.
+        val list = all.filter { watchable(it) }.takeIf { it.size >= 4 } ?: all
         titles = list
         if (hero == null || list.none { it.id == hero?.id }) hero = list.first()
         artwork = ArtworkState.READY
@@ -1027,11 +1132,11 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun watchAction(t: Title): Watch {
-        preferred[key(t)]?.let { if (Apps.isInstalled(foyer, it.pkg)) return it }
+        preferred[key(t)]?.let { if (Apps.isInstalled(foyer, it.pkg)) return it.copy(title = t) }
         if (!t.detailed) return Watch.Pending(t)
         val services = t.providers.mapNotNull { Services.forProviderName(it) }.distinct()
         val installed = services.firstNotNullOfOrNull { s ->
-            s.packages.firstOrNull { Apps.isInstalled(foyer, it) }?.let { Watch.Open(s.label, it) }
+            s.packages.firstOrNull { Apps.isInstalled(foyer, it) }?.let { Watch.Open(s.label, it, t) }
         }
         if (installed != null) return installed
         services.firstOrNull()?.let { return Watch.Install(it.label, it.packages.first()) }
@@ -1040,10 +1145,27 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun perform(w: Watch) {
         when (w) {
-            is Watch.Open -> launchApp(w.pkg)
+            is Watch.Open -> openTitle(w)
             is Watch.Install -> Apps.openStorePage(foyer, w.pkg)
             is Watch.Search -> Apps.openSearch(foyer, w.query)
             is Watch.Pending -> open(w.title)
+        }
+    }
+
+    /** Opens a title inside its app (falling back to the app itself) and remembers it for For you. */
+    private fun openTitle(w: Watch.Open) {
+        val t = w.title ?: return launchApp(w.pkg)
+        rememberWatched(t)
+        viewModelScope.launch {
+            val intent = kotlinx.coroutines.withTimeoutOrNull(4_000) {
+                runCatching { JustWatch.offers(foyer.http, t, region()) }.getOrNull()
+            }?.let { JustWatch.intentFor(foyer, it, w.pkg) }
+            if (intent != null && Apps.start(foyer, intent)) {
+                foyer.prefs.launches = Arrange.recordLaunch(foyer.prefs.launches, w.pkg, System.currentTimeMillis())
+                rebuildApps()
+            } else {
+                launchApp(w.pkg)
+            }
         }
     }
 
@@ -1060,6 +1182,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         myList = runCatching { foyer.tmdb.parse(JSONArray(foyer.prefs.myList)) }.getOrDefault(emptyList())
         refreshSetup()
         refreshSafety()
+        refreshForYou()
         viewModelScope.launch { SleepTimer.endsAt.collect { sleepEndsAt = it } }
         viewModelScope.launch {
             Updater.installStatus.collect { status ->

@@ -32,6 +32,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.core.content.ContextCompat
 import app.foyer.launcher.ui.AppsScreen
+import app.foyer.launcher.ui.AllTabs
+import app.foyer.launcher.ui.AppsOnlyTabs
+import app.foyer.launcher.live.LiveContent
 import app.foyer.launcher.ui.BrowseScreen
 import app.foyer.launcher.ui.FroyerTheme
 import app.foyer.launcher.ui.LibraryScreen
@@ -127,6 +130,11 @@ class MainActivity : ComponentActivity() {
                     }, loader)
                     Screen.TVINFO -> TvInfoScreen(vm)
                     Screen.APPMANAGER -> AppManagerScreen(vm)
+                    Screen.LIVE -> {
+                        androidx.compose.runtime.LaunchedEffect(Unit) { vm.loadLive() }
+                        LiveContent(vm.liveRows, vm.liveState, profile, loader, { vm.screen = it }, { vm.openSearch(voice = false) },
+                            vm::playChannel, if (vm.hasArtwork) AllTabs else AppsOnlyTabs)
+                    }
                 }
                 vm.usbMounted?.let { v -> UsbPopup(v, { vm.openFiles(v.root) }, vm::dismissUsb) }
                 vm.menuApp?.let { app ->

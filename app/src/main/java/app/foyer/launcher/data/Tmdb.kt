@@ -89,11 +89,12 @@ class Tmdb(private val token: String, private val http: OkHttpClient, private va
      * Rows for the Movies (type "movie") or Shows ("tv") tab, all streamable in
      * [region]. Cache-first like the home feed; titles arrive without details.
      */
-    suspend fun browse(type: String, region: String, cache: File): List<Row> = withContext(Dispatchers.IO) {
+    suspend fun browse(type: String, region: String, cache: File, providers: String? = null): List<Row> = withContext(Dispatchers.IO) {
         if (cache.exists() && System.currentTimeMillis() - cache.lastModified() < 6 * 3600_000L) {
             runCatching { return@withContext parseRows(JSONArray(cache.readText())) }
         }
-        val base = "/discover/$type?watch_region=$region&with_watch_monetization_types=flatrate&language=en-US"
+        val base = "/discover/$type?watch_region=$region&with_watch_monetization_types=flatrate&language=en-US" +
+            (providers?.let { "&with_watch_providers=$it" } ?: "")
         val specs = buildList {
             add("Popular to stream" to "$base&sort_by=popularity.desc")
             add("Top rated" to "$base&sort_by=vote_average.desc&vote_count.gte=${if (type == "movie") 1000 else 300}")
@@ -163,6 +164,14 @@ class Tmdb(private val token: String, private val http: OkHttpClient, private va
             movies.getOrNull(i)?.let(mixed::add)
         }
         mixed.take(10)
+    }
+
+    /** TMDB's recommendations for one title (people who liked it liked these). Details load later. */
+    suspend fun recommendations(type: String, id: Int): List<Title> = withContext(Dispatchers.IO) {
+        val res = get("/$type/$id/recommendations?language=en-US&page=1").getJSONArray("results")
+        (0 until res.length()).map { res.getJSONObject(it) }
+            .filter { it.optString("backdrop_path").isNotBlank() }
+            .map { brief(it, it.optString("media_type").ifBlank { type }) }
     }
 
     /** Films and series matching [query], most relevant first. Details load when one is opened. */

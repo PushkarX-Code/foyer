@@ -68,12 +68,12 @@ import java.util.Date
 
 private val Pill = RoundedCornerShape(50)
 
-val AllTabs = listOf(Screen.HOME, Screen.MOVIES, Screen.SHOWS, Screen.APPS, Screen.LIBRARY)
+val AllTabs = listOf(Screen.HOME, Screen.MOVIES, Screen.SHOWS, Screen.LIVE, Screen.APPS, Screen.LIBRARY)
 /** Without an artwork key there is nothing to browse, so only these show. */
-val AppsOnlyTabs = listOf(Screen.HOME, Screen.APPS, Screen.LIBRARY)
+val AppsOnlyTabs = listOf(Screen.HOME, Screen.LIVE, Screen.APPS, Screen.LIBRARY)
 
 private fun tabLabel(s: Screen) = when (s) {
-    Screen.HOME -> "Home"; Screen.MOVIES -> "Movies"; Screen.SHOWS -> "Shows"
+    Screen.HOME -> "Home"; Screen.MOVIES -> "Movies"; Screen.SHOWS -> "Shows"; Screen.LIVE -> "Live"
     Screen.APPS -> "Apps"; Screen.LIBRARY -> "Library"; Screen.SETTINGS -> "Settings"; Screen.SEARCH -> "Search"
     Screen.FILES -> "Files"; Screen.TVINFO -> "TV info"; Screen.APPMANAGER -> "App manager"
 }

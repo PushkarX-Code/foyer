@@ -78,4 +78,28 @@ class FilesTest {
         assertEquals("Wikipedia", app.foyer.launcher.browser.siteName("https://en.wikipedia.org/wiki/Dune"))
         assertEquals("Bbc", app.foyer.launcher.browser.siteName("https://www.bbc.com/news"))
     }
+
+    @Test
+    fun justWatchPicksTheRightTitleAndItsOffers() {
+        val json = """{"data":{"popularTitles":{"edges":[
+          {"node":{"id":"tm1","objectType":"MOVIE","content":{"title":"Dune: Part Two (Fan Cut)","originalReleaseYear":2025},"offers":[]}},
+          {"node":{"id":"tm2","objectType":"MOVIE","content":{"title":"Dune: Part Two","originalReleaseYear":2024},"offers":[
+            {"monetizationType":"FLATRATE","deeplinkURL":"intent://www.primevideo.com/detail/0X#Intent;package=com.amazon.amazonvideo.livingroom;scheme=https;end","standardWebURL":"https://www.primevideo.com/detail/0X","package":{"clearName":"Amazon Prime Video","technicalName":"amazonprime"}},
+            {"monetizationType":"RENT","deeplinkURL":null,"standardWebURL":"https://play.google.com/x","package":{"clearName":"Google Play Movies","technicalName":"play"}}
+          ]}}]}}}"""
+        val offers = app.foyer.launcher.data.JustWatch.parse(json, "Dune: Part Two", 2024)
+        assertEquals(2, offers.size)
+        assertEquals("FLATRATE", offers[0].kind)
+        assertEquals(true, offers[0].deeplink!!.startsWith("intent://"))
+        assertEquals(null, offers[1].deeplink)
+        assertEquals(0, app.foyer.launcher.data.JustWatch.parse(json, "Interstellar", 2014).size)
+    }
+
+    @Test
+    fun webLinksMatchTheirApps() {
+        val jw = app.foyer.launcher.data.JustWatch
+        assertEquals(true, jw.webBelongsTo("www.netflix.com", "com.netflix.ninja"))
+        assertEquals(true, jw.webBelongsTo("www.primevideo.com", "com.amazon.amazonvideo.livingroom"))
+        assertEquals(false, jw.webBelongsTo("www.netflix.com", "com.amazon.amazonvideo.livingroom"))
+    }
 }

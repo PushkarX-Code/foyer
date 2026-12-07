@@ -500,4 +500,26 @@ class ScreenshotTest {
             }
         }
     }
+
+    private val channels by lazy {
+        listOf("Aaj Tak" to "News", "NDTV 24x7" to "News", "DD News" to "News", "India Today" to "News", "Republic" to "News", "Times Now" to "News", "CNBC" to "News",
+            "9XM" to "Music", "B4U Music" to "Music", "Mastiii" to "Music", "Zoom" to "Music",
+            "DD Sports" to "Sports", "Sony Ten" to "Sports", "Star Sports" to "Sports")
+            .map { (n, g) -> app.foyer.launcher.live.Channel(n, "https://x/$n", null, g, null, null) }
+    }
+
+    @Test fun liveTab() = paparazzi.snapshot {
+        Frame {
+            val rows = app.foyer.launcher.live.LiveTv.rows(channels, setOf("https://x/Aaj Tak", "https://x/9XM"))
+            app.foyer.launcher.live.LiveContent(rows, app.foyer.launcher.live.LiveState.READY, profile(Tier.LITE), null, {}, {}, { _, _ -> })
+        }
+    }
+
+    @Test fun liveOverlay() = paparazzi.snapshot {
+        Frame {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF2A3440))) {
+                app.foyer.launcher.live.ChannelOverlay(channels[1], 1, 14, true, null, null)
+            }
+        }
+    }
 }

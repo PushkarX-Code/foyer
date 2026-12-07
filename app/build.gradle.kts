@@ -85,6 +85,10 @@ dependencies {
     implementation("dev.mobile:dadb:1.2.10")
     // QR codes for the compatibility report.
     implementation("com.google.zxing:core:3.5.3")
+    // Live TV: plays HLS channel streams.
+    implementation("androidx.media3:media3-exoplayer:1.5.1")
+    implementation("androidx.media3:media3-exoplayer-hls:1.5.1")
+    implementation("androidx.media3:media3-ui:1.5.1")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
