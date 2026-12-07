@@ -12,7 +12,11 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
 
 /** An installed TV app. [art] is its 16:9 TV banner, or its icon when it has none. */
-class TvApp(val pkg: String, val label: String, val art: ImageBitmap, val isBanner: Boolean, val isGame: Boolean = false)
+class TvApp(
+    val pkg: String, val label: String, val art: ImageBitmap, val isBanner: Boolean, val isGame: Boolean = false,
+    /** A Froyer colour tile chosen for this app (index into the profile colours), or null for its own icon. */
+    val tile: Int? = null,
+)
 
 object Apps {
 

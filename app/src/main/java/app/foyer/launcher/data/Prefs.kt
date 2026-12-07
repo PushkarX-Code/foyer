@@ -36,6 +36,20 @@ class Prefs(private val context: Context) {
         get() = sp.getString("language", "auto") ?: "auto"
         set(value) = sp.edit { putString("language", value) }
 
+    /** Remote button shortcuts, as JSON (see RemoteKeys). For the whole TV, not per profile. */
+    var keyMap: String
+        get() = sp.getString("key_map", "{}") ?: "{}"
+        set(value) = sp.edit { putString("key_map", value) }
+
+    /** Names and tiles people gave their apps, per profile, as JSON. */
+    var appNames: String
+        get() = ps.getString("app_names", "{}") ?: "{}"
+        set(value) = ps.edit { putString("app_names", value) }
+
+    var appTiles: String
+        get() = ps.getString("app_tiles", "{}") ?: "{}"
+        set(value) = ps.edit { putString("app_tiles", value) }
+
     var sounds: Boolean
         get() = sp.getBoolean("sounds", true)
         set(value) = sp.edit { putBoolean("sounds", value) }

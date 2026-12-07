@@ -45,6 +45,8 @@ import app.foyer.launcher.ArtworkState
 import app.foyer.launcher.BuildConfig
 import app.foyer.launcher.FoyerApp
 import app.foyer.launcher.HomeViewModel
+import app.foyer.launcher.system.KeyAction
+import app.foyer.launcher.system.RemoteKeys
 import app.foyer.launcher.Screen
 import app.foyer.launcher.UpdateState
 import app.foyer.launcher.data.Apps
@@ -136,6 +138,9 @@ data class SettingsModel(
     val dataSaver: Boolean = false,
     val onlyMine: Boolean = true,
     val profileCount: Int = 1,
+    val keyMap: Map<Int, KeyAction> = emptyMap(),
+    val capturing: Boolean = false,
+    val choosingKey: Int? = null,
     val latestBackup: String? = null,
     val language: String = "auto",
     val reduceMotion: Boolean = false,
@@ -189,6 +194,10 @@ interface SettingsActions {
     fun setDataSaver(on: Boolean) {}
     fun setOnlyMine(on: Boolean) {}
     fun openProfiles() {}
+    fun startCapture() {}
+    fun cancelCapture() {}
+    fun editKey(code: Int) {}
+    fun mapKey(action: KeyAction?) {}
     fun backUp() {}
     fun setLanguage(code: String) {}
     fun setReduceMotion(on: Boolean) {}
@@ -273,6 +282,9 @@ fun SettingsScreen(vm: HomeViewModel, profile: DeviceProfile) {
         dataSaver = vm.dataSaver,
         onlyMine = vm.onlyMine,
         profileCount = vm.profiles.size,
+        keyMap = vm.keyMap,
+        capturing = vm.capturing,
+        choosingKey = vm.choosingKey,
         latestBackup = vm.latestBackup,
         language = vm.language,
         reduceMotion = vm.reduceMotion,
@@ -305,6 +317,10 @@ fun SettingsScreen(vm: HomeViewModel, profile: DeviceProfile) {
             override fun setDataSaver(on: Boolean) = vm.changeDataSaver(on)
             override fun setOnlyMine(on: Boolean) = vm.changeOnlyMine(on)
             override fun backUp() = vm.backUp()
+            override fun startCapture() = vm.startCapture()
+            override fun cancelCapture() = vm.cancelCapture()
+            override fun editKey(code: Int) = vm.editKey(code)
+            override fun mapKey(action: KeyAction?) = vm.mapKey(action)
             override fun setLanguage(code: String) = vm.changeLanguage(code)
             override fun setReduceMotion(on: Boolean) = vm.changeReduceMotion(on)
             override fun setSounds(on: Boolean) = vm.changeSounds(on)
@@ -467,7 +483,12 @@ private fun SectionBody(section: SettingsSection, m: SettingsModel, a: SettingsA
             Spacer(Modifier.height(12.dp))
             Group { m.links[section].orEmpty().forEach { l -> SettingRow(l.title, { a.openLink(l) }, chevron = true) } }
         }
-        SettingsSection.DISPLAY, SettingsSection.NETWORK, SettingsSection.REMOTES -> {
+        SettingsSection.REMOTES -> {
+            RemoteButtons(m, a)
+            Spacer(Modifier.height(12.dp))
+            Group { m.links[section].orEmpty().forEach { l -> SettingRow(l.title, { a.openLink(l) }, chevron = true) } }
+        }
+        SettingsSection.DISPLAY, SettingsSection.NETWORK -> {
             val links = m.links[section].orEmpty()
             if (links.isEmpty()) Status("This TV keeps these in its own Settings app.")
             else Group { links.forEach { l -> SettingRow(l.title, { a.openLink(l) }, chevron = true) } }
@@ -760,4 +781,49 @@ private fun AboutSection(m: SettingsModel) {
     Status("Film and series data from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.")
     Status("Sounds made with ElevenLabs.")
     Status("Open-source: Jetpack Compose, Coil, OkHttp, dadb, ZXing, Media3, Phosphor Icons (MIT), DiceBear Thumbs (CC0), Inter (OFL).")
+}
+
+
+/** Settings › Remotes: give the remote's extra buttons a new job. */
+@Composable
+private fun RemoteButtons(m: SettingsModel, a: SettingsActions) {
+    fun label(k: KeyAction) = when (k) {
+        is KeyAction.OpenApp -> m.apps.firstOrNull { it.pkg == k.pkg }?.label ?: k.pkg
+        KeyAction.Home -> "Home"; KeyAction.Live -> "Live"; KeyAction.Quick -> "Quick settings"
+        KeyAction.ScreenOff -> "Screen off"; KeyAction.Nothing -> "Nothing"
+    }
+    val key = m.choosingKey
+    when {
+        key != null -> {
+            Status(RemoteKeys.name(key))
+            val current = m.keyMap[key]
+            Group("Does") {
+                listOf(KeyAction.Home, KeyAction.Live, KeyAction.Quick, KeyAction.ScreenOff, KeyAction.Nothing).forEach { k ->
+                    OptionRow(label(k), current == k, { a.mapKey(k) })
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Group("Opens an app") {
+                m.apps.filter { !app.foyer.launcher.data.Builtins.isBuiltin(it.pkg) }.forEach { app ->
+                    OptionRow(app.label, current == KeyAction.OpenApp(app.pkg), { a.mapKey(KeyAction.OpenApp(app.pkg)) })
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Group {
+                if (current != null) SettingRow("Remove shortcut", { a.mapKey(null) }, icon = Icons.Trash)
+                SettingRow("Cancel", a::cancelCapture)
+            }
+        }
+        m.capturing -> {
+            Group {
+                SettingRow("Press a button on the remote", {}, subtitle = "Nothing happening? Turn the Home button service off and on once.")
+                SettingRow("Cancel", a::cancelCapture)
+            }
+        }
+        else -> Group("Button shortcuts") {
+            m.keyMap.forEach { (code, k) -> SettingRow(RemoteKeys.name(code), { a.editKey(code) }, value = label(k), chevron = true) }
+            SettingRow("Add a button", a::startCapture, enabled = m.redirectServiceOn, icon = Icons.Plus,
+                subtitle = if (m.redirectServiceOn) null else "Needs the Home button service.")
+        }
+    }
 }

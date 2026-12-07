@@ -585,4 +585,27 @@ class ScreenshotTest {
     }
 
     @Test fun hindiHome() = hindi { FullHome(fullState()) }
+
+    @Test fun testPatternBars() = paparazzi.snapshot { Frame { app.foyer.launcher.ui.TestPatternsScreen {} } }
+
+    @Test fun appsColourTiles() = paparazzi.snapshot {
+        Frame {
+            val custom = apps.mapIndexed { i, a -> if (i % 3 == 1) TvApp(a.pkg, if (i == 1) "Kids TV" else a.label, a.art, a.isBanner, a.isGame, i % 8) else a }
+            AppsContent(custom, profile(Tier.LITE), {}, {}, {})
+        }
+    }
+
+    @Test fun settingsRemotes() = paparazzi.snapshot {
+        Frame {
+            SettingsContent(settingsModel().copy(keyMap = mapOf(183 to app.foyer.launcher.system.KeyAction.OpenApp("netflix"), 184 to app.foyer.launcher.system.KeyAction.Live)),
+                object : SettingsActions {}, initialSection = SettingsSection.REMOTES)
+        }
+    }
+
+    @Test fun tvInfoHidden() = paparazzi.snapshot {
+        Frame {
+            app.foyer.launcher.ui.TvInfoContent(info, {}, {}, app.foyer.launcher.ui.InfoSection.HIDDEN,
+                hidden = listOf(app.foyer.launcher.system.HiddenMenu("Factory menu", "com.mitv.factory", "x"), app.foyer.launcher.system.HiddenMenu("Picture quality tool", "com.mitv.pq", "y")))
+        }
+    }
 }

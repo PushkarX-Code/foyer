@@ -32,6 +32,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.core.content.ContextCompat
 import app.foyer.launcher.ui.AppsScreen
+import app.foyer.launcher.ui.TestPatternsScreen
 import app.foyer.launcher.system.Feedback
 import app.foyer.launcher.ui.Motion
 import androidx.compose.animation.scaleIn
@@ -111,10 +112,12 @@ class MainActivity : ComponentActivity() {
                 vm.usbMounted != null -> vm.dismissUsb()
                 vm.menuApp != null -> vm.closeAppMenu()
                 vm.movingPkg != null -> vm.endMove()
+                vm.screen == Screen.PATTERNS -> vm.screen = Screen.TVINFO
                 vm.screen != Screen.HOME -> vm.screen = Screen.HOME
             }
         }
         if (intent?.hasCategory(Intent.CATEGORY_HOME) == true) openStartTarget()
+        handleShortcut(intent)
 
         setContent {
             val profile = app.profile ?: return@setContent
@@ -200,6 +203,7 @@ class MainActivity : ComponentActivity() {
                     }, loader)
                     Screen.TVINFO -> TvInfoScreen(vm)
                     Screen.APPMANAGER -> AppManagerScreen(vm)
+                    Screen.PATTERNS -> TestPatternsScreen { vm.screen = Screen.TVINFO }
                     Screen.LIVE -> {
                         androidx.compose.runtime.LaunchedEffect(Unit) { vm.loadLive() }
                         LiveContent(vm.liveRows, vm.liveState, profile, loader, { vm.screen = it }, { vm.openSearch(voice = false) },
@@ -219,6 +223,8 @@ class MainActivity : ComponentActivity() {
                         override fun hide() = vm.hideMenuApp()
                         override fun info() = vm.menuAppInfo()
                         override fun uninstall() = vm.uninstallMenuApp()
+                        override fun rename(name: String) = vm.renameMenuApp(name)
+                        override fun tile(colour: Int?) = vm.setMenuAppTile(colour)
                     })
                 }
                 if (vm.movingPkg != null) MoveHint()
@@ -226,8 +232,26 @@ class MainActivity : ComponentActivity() {
                 }
     }
 
+    /** A remote button shortcut asked for Home, Live or Quick settings. */
+    private fun handleShortcut(intent: Intent?) {
+        val a = intent?.getStringExtra(ACTION) ?: return
+        intent.removeExtra(ACTION)
+        if (safe || vm.showOnboarding || vm.isKids || vm.pickerOpen) return
+        vm.closeAppMenu()
+        when (a) {
+            "home" -> { vm.closeQuick(); vm.screen = Screen.HOME }
+            "live" -> { vm.closeQuick(); vm.screen = Screen.LIVE }
+            "quick" -> vm.quickOpen = true
+        }
+    }
+
+    companion object {
+        const val ACTION = "froyer.action"
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        handleShortcut(intent)
         if (!safe && intent.hasCategory(Intent.CATEGORY_HOME)) {
             vm.closeQuick()
             vm.closeAppMenu()

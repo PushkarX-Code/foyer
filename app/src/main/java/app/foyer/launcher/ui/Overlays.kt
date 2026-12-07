@@ -1,5 +1,7 @@
 package app.foyer.launcher.ui
 
+import androidx.compose.ui.graphics.Brush
+import app.foyer.launcher.data.Profiles
 import android.text.format.DateFormat
 import android.view.KeyEvent
 import androidx.compose.foundation.Image
@@ -285,9 +287,11 @@ interface AppMenuActions {
     fun hide() {}
     fun info() {}
     fun uninstall() {}
+    fun rename(name: String) {}
+    fun tile(colour: Int?) {}
 }
 
-private enum class MenuPage { MAIN, ROWS, NAME }
+private enum class MenuPage { MAIN, ROWS, NAME, RENAME, TILE }
 
 /**
  * Opened by holding OK on an app: the app lifts where it is and a short list of actions opens
@@ -309,7 +313,7 @@ fun AppMenu(app: TvApp, anchor: Rect?, rows: List<AppRow>, canMove: Boolean, act
         val tileH = anchor?.let { with(d) { it.height.toDp() } } ?: 90.dp
         val tileX = anchor?.let { with(d) { it.left.toDp() } } ?: (screenW - tileW - MenuWidth - 18.dp) / 2
         val tileY = anchor?.let { with(d) { it.top.toDp() } } ?: (screenH - tileH) / 2
-        val menuW = if (page == MenuPage.NAME) 260.dp else MenuWidth
+        val menuW = if (page == MenuPage.NAME || page == MenuPage.RENAME || page == MenuPage.TILE) 260.dp else MenuWidth
         val right = tileX + tileW + 18.dp
         val menuX = if (right + menuW <= screenW - 24.dp) right else (tileX - 18.dp - menuW).coerceAtLeast(24.dp)
 
@@ -325,6 +329,7 @@ fun AppMenu(app: TvApp, anchor: Rect?, rows: List<AppRow>, canMove: Boolean, act
             contentAlignment = Alignment.Center,
         ) {
             if (Builtins.isBuiltin(app.pkg)) BuiltinBanner(app)
+            else if (app.tile != null) ColourTile(app)
             else if (app.isBanner) Image(app.art, app.label, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             else Image(app.art, app.label, Modifier.size(36.dp))
         }
@@ -355,6 +360,8 @@ fun AppMenu(app: TvApp, anchor: Rect?, rows: List<AppRow>, canMove: Boolean, act
                         MenuButton(Icons.Play, "Open", actions::open, f)
                         if (canMove) MenuButton(Icons.Arrows, "Move", actions::move)
                         MenuButton(Icons.Rows, "Add to row", { page = MenuPage.ROWS }, chevron = true)
+                        MenuButton(Icons.Eraser, "Rename", { page = MenuPage.RENAME }, chevron = true)
+                        if (!Builtins.isBuiltin(app.pkg)) MenuButton(Icons.Landscape, "Tile", { page = MenuPage.TILE }, chevron = true)
                         MenuButton(Icons.EyeOff, "Hide", actions::hide)
                         if (!Builtins.isBuiltin(app.pkg)) {
                             MenuButton(Icons.Info, "App info", actions::info)
@@ -369,6 +376,13 @@ fun AppMenu(app: TvApp, anchor: Rect?, rows: List<AppRow>, canMove: Boolean, act
                             MenuButton(Icons.Rows, r.name, { actions.toggleRow(r.name) }, checked = app.pkg in r.pkgs)
                         }
                         MenuButton(Icons.Plus, "New row", { page = MenuPage.NAME })
+                    }
+                    MenuPage.RENAME -> NewRowField(first, placeholder = "Name", button = "Save", initial = app.label) { name -> actions.rename(name) }
+                    MenuPage.TILE -> {
+                        MenuButton(Icons.Back, "Back", { page = MenuPage.MAIN }, f)
+                        Box(Modifier.padding(horizontal = 10.dp, vertical = 4.dp).fillMaxWidth().height(1.dp).background(Palette.Stroke))
+                        MenuButton(Icons.Landscape, "Own icon", { actions.tile(null) }, checked = app.tile == null)
+                        TileSwatches(app.tile) { actions.tile(it) }
                     }
                     MenuPage.NAME -> NewRowField(first) { name ->
                         if (name.isNotBlank()) actions.toggleRow(name.trim())
@@ -417,8 +431,8 @@ internal fun MenuButton(
 }
 
 @Composable
-private fun NewRowField(field: FocusRequester, onDone: (String) -> Unit) {
-    var name by remember { mutableStateOf("") }
+private fun NewRowField(field: FocusRequester, placeholder: String = "Row name", button: String = "Create row", initial: String = "", onDone: (String) -> Unit) {
+    var name by remember { mutableStateOf(initial) }
     var focused by remember { mutableStateOf(false) }
     val keyboard = LocalSoftwareKeyboardController.current
     LaunchedEffect(Unit) { keyboard?.show() }
@@ -430,7 +444,7 @@ private fun NewRowField(field: FocusRequester, onDone: (String) -> Unit) {
             contentAlignment = Alignment.CenterStart,
         ) {
             val color = if (focused) Color(0xFF111111) else Color.White
-            if (name.isEmpty()) Text("Row name", fontSize = 13.sp, color = color.copy(alpha = 0.5f))
+            if (name.isEmpty()) Text(placeholder, fontSize = 13.sp, color = color.copy(alpha = 0.5f))
             BasicTextField(
                 value = name,
                 onValueChange = { name = it.take(24) },
@@ -448,7 +462,7 @@ private fun NewRowField(field: FocusRequester, onDone: (String) -> Unit) {
                     },
             )
         }
-        MenuButton(Icons.Check, "Create row", { keyboard?.hide(); onDone(name) })
+        MenuButton(Icons.Check, button, { keyboard?.hide(); onDone(name) })
     }
 }
 
@@ -535,6 +549,32 @@ fun MoveHint() {
             Spacer(Modifier.width(8.dp))
             Text("Done", fontSize = 12.sp, fontWeight = FontWeight.Medium)
             Spacer(Modifier.width(8.dp))
+        }
+    }
+}
+
+
+/** Colour tiles to pick from for an app, two rows of four. */
+@Composable
+private fun TileSwatches(selected: Int?, onPick: (Int) -> Unit) {
+    Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Profiles.colours.indices.chunked(4).forEach { line ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                line.forEach { i ->
+                    val (a, b, _) = Profiles.colours[i]
+                    Surface(
+                        onClick = { onPick(i) },
+                        modifier = Modifier.size(46.dp, 28.dp),
+                        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(8.dp)),
+                        colors = ClickableSurfaceDefaults.colors(containerColor = Color.Transparent, focusedContainerColor = Color.Transparent),
+                        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.12f),
+                        border = ClickableSurfaceDefaults.border(
+                            border = androidx.tv.material3.Border(androidx.compose.foundation.BorderStroke(2.dp, if (selected == i) Color.White else Color.Transparent), shape = RoundedCornerShape(8.dp)),
+                            focusedBorder = androidx.tv.material3.Border(androidx.compose.foundation.BorderStroke(2.dp, Color.White), shape = RoundedCornerShape(8.dp)),
+                        ),
+                    ) { Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(a), Color(b))))) }
+                }
+            }
         }
     }
 }

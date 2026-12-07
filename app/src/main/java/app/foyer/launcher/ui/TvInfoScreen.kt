@@ -36,7 +36,7 @@ import app.foyer.launcher.data.Volume
 import app.foyer.launcher.system.Detail
 import app.foyer.launcher.system.SpeedTest
 
-enum class InfoSection(val label: String) { OVERVIEW("Overview"), NETWORK("Network"), STORAGE("Storage"), SPEED("Speed test") }
+enum class InfoSection(val label: String) { OVERVIEW("Overview"), NETWORK("Network"), STORAGE("Storage"), SPEED("Speed test"), PATTERNS("Test patterns"), HIDDEN("Hidden menus") }
 
 data class SpeedState(val running: Boolean = false, val mbps: Double? = null, val pingMs: Int? = null, val failed: Boolean = false)
 
@@ -54,11 +54,16 @@ fun TvInfoScreen(vm: app.foyer.launcher.HomeViewModel) {
     var tick by remember { mutableStateOf(0) }
     LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(5_000); tick++ } }
     val info = remember(tick, vm.speed) { vm.tvInfo() }
-    TvInfoContent(info, { vm.screen = app.foyer.launcher.Screen.HOME }, vm::runSpeedTest)
+    LaunchedEffect(Unit) { vm.scanHiddenMenus() }
+    TvInfoContent(info, { vm.screen = app.foyer.launcher.Screen.HOME }, vm::runSpeedTest,
+        hidden = vm.hiddenMenus, onPatterns = { vm.screen = app.foyer.launcher.Screen.PATTERNS }, onHidden = vm::openHiddenMenu)
 }
 
 @Composable
-fun TvInfoContent(state: TvInfoState, onBack: () -> Unit, onRunSpeed: () -> Unit, start: InfoSection = InfoSection.OVERVIEW) {
+fun TvInfoContent(
+    state: TvInfoState, onBack: () -> Unit, onRunSpeed: () -> Unit, start: InfoSection = InfoSection.OVERVIEW,
+    hidden: List<app.foyer.launcher.system.HiddenMenu>? = null, onPatterns: () -> Unit = {}, onHidden: (app.foyer.launcher.system.HiddenMenu) -> Unit = {},
+) {
     var section by remember(start) { mutableStateOf(start) }
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { first.requestFocusWhenReady() }
@@ -69,7 +74,10 @@ fun TvInfoContent(state: TvInfoState, onBack: () -> Unit, onRunSpeed: () -> Unit
                 InfoSection.entries.forEach { s ->
                     RailRow(
                         s.label, null,
-                        when (s) { InfoSection.OVERVIEW -> Icons.Tv; InfoSection.NETWORK -> Icons.Wifi; InfoSection.STORAGE -> Icons.HardDrive; InfoSection.SPEED -> Icons.Gauge },
+                        when (s) {
+                            InfoSection.OVERVIEW -> Icons.Tv; InfoSection.NETWORK -> Icons.Wifi; InfoSection.STORAGE -> Icons.HardDrive
+                            InfoSection.SPEED -> Icons.Gauge; InfoSection.PATTERNS -> Icons.Picture; InfoSection.HIDDEN -> Icons.Cpu
+                        },
                         selected = s == section, onClick = { section = s },
                         modifier = (if (s == start) Modifier.focusRequester(first) else Modifier).onFocusGained { section = s },
                     )
@@ -86,6 +94,19 @@ fun TvInfoContent(state: TvInfoState, onBack: () -> Unit, onRunSpeed: () -> Unit
                     InfoSection.NETWORK -> Group { state.network.forEach { SettingRow(it.label, {}, value = it.value) } }
                     InfoSection.STORAGE -> state.volumes.forEach { v -> StorageCard(v) }
                     InfoSection.SPEED -> SpeedCard(state.speed, onRunSpeed)
+                    InfoSection.PATTERNS -> {
+                        Status("Full-screen pictures for setting up the picture and spotting dead pixels. Left and right change pattern.")
+                        Spacer(Modifier.height(10.dp))
+                        CardPill("Start", Icons.Play, primary = true, onClick = onPatterns)
+                    }
+                    InfoSection.HIDDEN -> {
+                        Status("Factory and engineering screens this TV lets apps open. They can change calibration or reset the TV, so only change what you understand.")
+                        when {
+                            hidden == null -> Status("Looking…")
+                            hidden.isEmpty() -> Status("This TV doesn't share any.")
+                            else -> Group { hidden.forEach { m -> SettingRow(m.title, { onHidden(m) }, subtitle = m.pkg, chevron = true) } }
+                        }
+                    }
                 }
             }
         }

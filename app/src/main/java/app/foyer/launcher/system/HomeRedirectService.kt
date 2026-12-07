@@ -3,6 +3,7 @@ package app.foyer.launcher.system
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
 import android.os.SystemClock
+import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import app.foyer.launcher.MainActivity
 import app.foyer.launcher.data.Prefs
@@ -98,6 +99,40 @@ class HomeRedirectService : AccessibilityService() {
         (getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager)
             .enabledInputMethodList.map { it.packageName }.toSet()
     }.getOrDefault(emptySet())
+
+    /**
+     * Remote button shortcuts: a mapped button does what it was given instead of its usual job.
+     * Buttons for getting around (arrows, OK, Back, Home, power, volume) are never touched.
+     */
+    override fun onKeyEvent(event: KeyEvent): Boolean {
+        val code = event.keyCode
+        if (!RemoteKeys.canMap(code) || !::prefs.isInitialized) return false
+        RemoteKeys.capture?.let { cb ->
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                RemoteKeys.capture = null
+                android.os.Handler(mainLooper).post { cb(code) }
+            }
+            return true
+        }
+        if (CrashGuard(this).safeMode) return false
+        val action = RemoteKeys.parse(prefs.keyMap)[code] ?: return false
+        if (event.action == KeyEvent.ACTION_UP && event.repeatCount == 0) perform(action)
+        return true
+    }
+
+    private fun perform(a: KeyAction) {
+        try {
+            when (a) {
+                is KeyAction.OpenApp -> packageManager.getLeanbackLaunchIntentForPackage(a.pkg)
+                    ?: packageManager.getLaunchIntentForPackage(a.pkg)
+                KeyAction.Home, KeyAction.Live, KeyAction.Quick ->
+                    Intent(this, MainActivity::class.java).putExtra(MainActivity.ACTION, a.code())
+                KeyAction.ScreenOff -> { sleep(); null }
+                KeyAction.Nothing -> null
+            }?.let { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) }
+        } catch (_: Exception) {
+        }
+    }
 
     override fun onInterrupt() = Unit
 

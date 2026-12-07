@@ -17,6 +17,10 @@ import app.foyer.launcher.data.KidsLock
 import app.foyer.launcher.data.Profile
 import app.foyer.launcher.data.Profiles
 import app.foyer.launcher.system.KidsClock
+import app.foyer.launcher.system.RemoteKeys
+import app.foyer.launcher.system.KeyAction
+import app.foyer.launcher.system.HiddenMenus
+import app.foyer.launcher.system.HiddenMenu
 import app.foyer.launcher.system.Feedback as KidsFeedback
 import app.foyer.launcher.system.Sound
 import app.foyer.launcher.live.Channel
@@ -74,7 +78,7 @@ import app.foyer.launcher.ui.SettingsSection
 import org.json.JSONArray
 import java.util.Locale
 
-enum class Screen { HOME, MOVIES, SHOWS, LIVE, APPS, LIBRARY, SETTINGS, SEARCH, FILES, TVINFO, APPMANAGER }
+enum class Screen { HOME, MOVIES, SHOWS, LIVE, APPS, LIBRARY, SETTINGS, SEARCH, FILES, TVINFO, APPMANAGER, PATTERNS }
 
 /** The PIN pad: checking the parent PIN, or choosing a new one. */
 data class PinPrompt(val create: Boolean, val onOk: () -> Unit)
@@ -470,9 +474,44 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    private fun customNames(): Map<String, String> = runCatching {
+        val o = org.json.JSONObject(foyer.prefs.appNames); o.keys().asSequence().associateWith { o.getString(it) }
+    }.getOrDefault(emptyMap())
+
+    private fun customTiles(): Map<String, Int> = runCatching {
+        val o = org.json.JSONObject(foyer.prefs.appTiles); o.keys().asSequence().associateWith { o.getInt(it) }
+    }.getOrDefault(emptyMap())
+
+    /** The app with the name and tile this profile gave it. */
+    private fun personal(a: TvApp, names: Map<String, String>, tiles: Map<String, Int>): TvApp {
+        val n = names[a.pkg]; val t = tiles[a.pkg]
+        return if (n == null && t == null) a else TvApp(a.pkg, n ?: a.label, a.art, a.isBanner, a.isGame, t)
+    }
+
+    /** Gives the app in the open menu a new name; blank puts its own name back. */
+    fun renameMenuApp(name: String) {
+        val pkg = menuApp?.pkg ?: return
+        val map = customNames().toMutableMap()
+        if (name.isBlank()) map.remove(pkg) else map[pkg] = name.trim().take(24)
+        foyer.prefs.appNames = org.json.JSONObject(map as Map<*, *>).toString()
+        menuApp = null
+        rebuildApps()
+    }
+
+    /** A colour tile for the app in the open menu, or null for its own icon. */
+    fun setMenuAppTile(colour: Int?) {
+        val pkg = menuApp?.pkg ?: return
+        val map = customTiles().toMutableMap()
+        if (colour == null) map.remove(pkg) else map[pkg] = colour
+        foyer.prefs.appTiles = org.json.JSONObject(map as Map<*, *>).toString()
+        menuApp = null
+        rebuildApps()
+    }
+
     private fun rebuildApps() {
-        apps = if (current.kids) Arrange.order(allApps, appOrder) { it.pkg }.filter { it.pkg in current.apps }
-        else Arrange.order(allApps, appOrder) { it.pkg }.filter { it.pkg !in hiddenApps }
+        val names = customNames(); val tiles = customTiles()
+        apps = (if (current.kids) Arrange.order(allApps, appOrder) { it.pkg }.filter { it.pkg in current.apps }
+        else Arrange.order(allApps, appOrder) { it.pkg }.filter { it.pkg !in hiddenApps }).map { personal(it, names, tiles) }
         recents = Arrange.recents(Arrange.launchesFromJson(foyer.prefs.launches), usageMap, apps, { it.pkg })
     }
 
@@ -1180,6 +1219,53 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         foyer.prefs.reduceMotion = on
         reduceMotion = on
         app.foyer.launcher.ui.Motion.reduced = on
+    }
+
+    /* ---------- Remote button shortcuts ---------- */
+
+    var keyMap by mutableStateOf(RemoteKeys.parse(foyer.prefs.keyMap))
+        private set
+    /** Waiting for a button press to map. */
+    var capturing by mutableStateOf(false)
+        private set
+    /** The button being given an action. */
+    var choosingKey by mutableStateOf<Int?>(null)
+        private set
+
+    fun startCapture() {
+        choosingKey = null
+        capturing = true
+        RemoteKeys.capture = { code -> capturing = false; choosingKey = code }
+    }
+
+    fun cancelCapture() {
+        capturing = false
+        choosingKey = null
+        RemoteKeys.capture = null
+    }
+
+    fun editKey(code: Int) { choosingKey = code }
+
+    /** Gives the chosen button [action], or removes its shortcut when null. */
+    fun mapKey(action: KeyAction?) {
+        val k = choosingKey ?: return
+        keyMap = if (action == null) keyMap - k else keyMap + (k to action)
+        foyer.prefs.keyMap = RemoteKeys.toJson(keyMap)
+        choosingKey = null
+    }
+
+    /* ---------- Hidden menus ---------- */
+
+    var hiddenMenus by mutableStateOf<List<HiddenMenu>?>(null)
+        private set
+
+    fun scanHiddenMenus() {
+        if (hiddenMenus != null) return
+        viewModelScope.launch { hiddenMenus = withContext(Dispatchers.IO) { runCatching { HiddenMenus.scan(foyer) }.getOrDefault(emptyList()) } }
+    }
+
+    fun openHiddenMenu(m: HiddenMenu) {
+        if (!HiddenMenus.open(foyer, m)) KidsFeedback.play(Sound.ERROR)
     }
 
     /* ---------- Backup and restore ---------- */

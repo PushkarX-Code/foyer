@@ -1,5 +1,6 @@
 package app.foyer.launcher.ui
 
+import app.foyer.launcher.data.Profiles
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -244,5 +245,22 @@ private fun AuroraTile(app: TvApp) {
         androidx.tv.material3.Icon(Icons.filled(icon), null, Modifier.align(Alignment.TopEnd).padding(12.dp).size(18.dp), tint = Color.White.copy(alpha = 0.9f))
         Text(app.label, Modifier.align(Alignment.BottomStart).padding(start = 14.dp, bottom = 11.dp),
             fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Color.White, letterSpacing = (-0.5).sp, lineHeight = 20.sp)
+    }
+}
+
+
+/** An app shown as a Froyer colour tile with its name, and its own small icon in the corner. */
+@Composable
+fun ColourTile(app: TvApp) {
+    val (a, b, c) = Profiles.colours[(app.tile ?: 0).mod(Profiles.colours.size)]
+        .let { (x, y, z) -> Triple(Color(x), Color(y), Color(z)) }
+    Box(
+        Modifier.fillMaxSize().background(c)
+            .background(Brush.radialGradient(listOf(a, Color.Transparent), center = Offset(60f, 40f), radius = 380f))
+            .background(Brush.radialGradient(listOf(b.copy(alpha = 0.85f), Color.Transparent), center = Offset(380f, 260f), radius = 320f)),
+    ) {
+        if (!app.isBanner) androidx.compose.foundation.Image(app.art, null, Modifier.align(Alignment.TopEnd).padding(10.dp).size(22.dp))
+        Text(app.label, Modifier.align(Alignment.BottomStart).padding(start = 14.dp, end = 10.dp, bottom = 11.dp),
+            fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Color.White, letterSpacing = (-0.5).sp, lineHeight = 20.sp, maxLines = 2)
     }
 }

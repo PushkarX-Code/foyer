@@ -74,7 +74,7 @@ val AppsOnlyTabs = listOf(Screen.HOME, Screen.LIVE, Screen.APPS, Screen.LIBRARY)
 private fun tabLabel(s: Screen) = when (s) {
     Screen.HOME -> "Home"; Screen.MOVIES -> "Movies"; Screen.SHOWS -> "Shows"; Screen.LIVE -> "Live"
     Screen.APPS -> "Apps"; Screen.LIBRARY -> "Library"; Screen.SETTINGS -> "Settings"; Screen.SEARCH -> "Search"
-    Screen.FILES -> "Files"; Screen.TVINFO -> "TV info"; Screen.APPMANAGER -> "App manager"
+    Screen.FILES -> "Files"; Screen.TVINFO -> "TV info"; Screen.APPMANAGER -> "App manager"; Screen.PATTERNS -> "Test patterns"
 }
 
 @Composable
@@ -250,6 +250,8 @@ fun AppTile(
     ) {
         if (Builtins.isBuiltin(app.pkg)) {
             BuiltinBanner(app)
+        } else if (app.tile != null) {
+            ColourTile(app)
         } else if (app.isBanner) {
             Image(app.art, app.label, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         } else {
