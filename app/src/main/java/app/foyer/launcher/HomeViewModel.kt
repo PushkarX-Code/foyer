@@ -1022,7 +1022,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     fun addProfile() {
         if (profiles.size >= Profiles.MAX) return
         guarded {
-            editing = Profile(Profiles.newId(profiles), "", Profiles.nextColour(profiles))
+            editing = Profile(Profiles.newId(profiles), "", Profiles.nextColour(profiles), Profiles.nextFace(profiles))
             editingIsNew = true
         }
     }

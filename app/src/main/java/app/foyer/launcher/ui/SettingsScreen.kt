@@ -403,7 +403,7 @@ private fun RailItem(label: String, icon: ImageVector, selected: Boolean, onFocu
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
     ) {
         Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(15.dp))
+            StateIcon(icon, contentDescription = null, modifier = Modifier.size(15.dp), selected = selected)
             Spacer(Modifier.width(12.dp))
             Text(label, fontSize = 12.5.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
         }
@@ -590,7 +590,7 @@ private fun CardButton(label: String, icon: ImageVector?, primary: Boolean, onCl
     ) {
         Row(Modifier.fillMaxHeight().padding(start = if (icon != null) 14.dp else 18.dp, end = 18.dp), verticalAlignment = Alignment.CenterVertically) {
             if (icon != null) {
-                Icon(icon, contentDescription = null, modifier = Modifier.size(13.dp))
+                StateIcon(icon, contentDescription = null, modifier = Modifier.size(13.dp))
                 Spacer(Modifier.width(8.dp))
             }
             Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
@@ -706,5 +706,5 @@ private fun AboutSection(m: SettingsModel) {
     if (showReport) ReportPanel(m.report, m.reportUrl, Modifier.padding(start = 4.dp, top = 10.dp, bottom = 10.dp))
     Spacer(Modifier.height(10.dp))
     Status("Film and series data from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.")
-    Status("Open-source: Jetpack Compose, Coil, OkHttp, dadb, ZXing, Lucide (ISC), Inter (OFL).")
+    Status("Open-source: Jetpack Compose, Coil, OkHttp, dadb, ZXing, Media3, Fluent System Icons (MIT), DiceBear Thumbs (CC0), Inter (OFL).")
 }

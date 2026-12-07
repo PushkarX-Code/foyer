@@ -408,7 +408,7 @@ internal fun MenuButton(
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
     ) {
         Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp))
+            StateIcon(icon, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(12.dp))
             Text(label, fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (checked) Icon(Icons.Check, contentDescription = "In this row", modifier = Modifier.size(15.dp))

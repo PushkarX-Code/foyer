@@ -232,7 +232,7 @@ fun RailRow(label: String, sub: String?, icon: ImageVector, selected: Boolean, o
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
     ) {
         Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(15.dp))
+            StateIcon(icon, contentDescription = null, modifier = Modifier.size(15.dp), selected = selected)
             Spacer(Modifier.width(12.dp))
             Column {
                 Text(label, fontSize = 12.5.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -266,7 +266,7 @@ fun CardPill(label: String, icon: ImageVector?, primary: Boolean, onClick: () ->
             horizontalArrangement = Arrangement.Center,
         ) {
             if (icon != null) {
-                Icon(icon, contentDescription = null, modifier = Modifier.size(13.dp))
+                StateIcon(icon, contentDescription = null, modifier = Modifier.size(13.dp))
                 Spacer(Modifier.width(8.dp))
             }
             Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)

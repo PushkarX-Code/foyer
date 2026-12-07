@@ -131,7 +131,7 @@ fun RoundIconButton(icon: ImageVector, label: String, onClick: () -> Unit, size:
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.1f),
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = label, modifier = Modifier.size(size * 0.5f))
+            StateIcon(icon, contentDescription = label, modifier = Modifier.size(size * 0.5f))
         }
     }
 }

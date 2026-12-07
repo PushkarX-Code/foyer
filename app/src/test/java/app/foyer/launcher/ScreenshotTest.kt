@@ -525,9 +525,9 @@ class ScreenshotTest {
 
     private val family by lazy {
         listOf(
-            app.foyer.launcher.data.Profile("main", "Pushkar", 0),
-            app.foyer.launcher.data.Profile("p1", "Riya", 1),
-            app.foyer.launcher.data.Profile("p2", "Aarav", 4, kids = true, apps = setOf("youtube", "netflix"), limitMinutes = 90, bedtime = 21 * 60),
+            app.foyer.launcher.data.Profile("main", "Pushkar", 0, face = 0),
+            app.foyer.launcher.data.Profile("p1", "Riya", 1, face = 3),
+            app.foyer.launcher.data.Profile("p2", "Aarav", 4, face = app.foyer.launcher.data.Profiles.KIDS_FACE, kids = true, apps = setOf("youtube", "netflix"), limitMinutes = 90, bedtime = 21 * 60),
         )
     }
 

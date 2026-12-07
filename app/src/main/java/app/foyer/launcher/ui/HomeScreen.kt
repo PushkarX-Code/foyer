@@ -516,7 +516,7 @@ private fun WatchButton(action: Watch, modifier: Modifier, onClick: () -> Unit) 
             Modifier.fillMaxHeight().padding(start = 16.dp, end = 20.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(13.dp))
+            StateIcon(icon, contentDescription = null, modifier = Modifier.size(13.dp))
             Spacer(Modifier.width(7.dp))
             Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         }

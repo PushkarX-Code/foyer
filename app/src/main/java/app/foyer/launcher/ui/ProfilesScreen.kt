@@ -38,23 +38,40 @@ import app.foyer.launcher.data.KidsLock
 import app.foyer.launcher.data.Profile
 import app.foyer.launcher.data.Profiles
 import app.foyer.launcher.data.TvApp
+import app.foyer.launcher.R
+import androidx.compose.ui.draw.clip
 
 /* ---------- Avatar ---------- */
 
-/** A profile's avatar: its colour field with the first letter of the name, in the style of the tool tiles. */
+private val faceArt = listOf(
+    R.drawable.avatar_face_0, R.drawable.avatar_face_1, R.drawable.avatar_face_2, R.drawable.avatar_face_3,
+    R.drawable.avatar_face_4, R.drawable.avatar_face_5, R.drawable.avatar_face_6, R.drawable.avatar_face_7,
+    R.drawable.avatar_face_8, R.drawable.avatar_face_9, R.drawable.avatar_face_10, R.drawable.avatar_face_11,
+)
+
+/** A profile's avatar: a friendly face (DiceBear Thumbs, CC0) on its colour field, or the KIDS wordmark. */
 @Composable
-fun Avatar(p: Profile, size: Dp, modifier: Modifier = Modifier) {
-    val (a, b, base) = Profiles.colours[p.colour.mod(Profiles.colours.size)].let { (x, y, z) -> Triple(Color(x), Color(y), Color(z)) }
+fun Avatar(p: Profile, size: Dp, modifier: Modifier = Modifier) = Avatar(p.face, p.colour, size, modifier)
+
+@Composable
+fun Avatar(face: Int, colour: Int, size: Dp, modifier: Modifier = Modifier) {
+    if (face == Profiles.KIDS_FACE) {
+        Box(
+            modifier.size(size).background(Brush.linearGradient(listOf(Color(0xFFFF4FA3), Color(0xFF8B5CFF), Color(0xFF3A7BFF))), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) { Text("KiDS", fontSize = (size.value * 0.27f).sp, fontWeight = FontWeight.Black, color = Color.White, letterSpacing = (-0.5).sp) }
+        return
+    }
+    val (a, b, base) = Profiles.colours[colour.mod(Profiles.colours.size)].let { (x, y, z) -> Triple(Color(x), Color(y), Color(z)) }
     Box(
-        modifier.size(size).background(base, CircleShape).drawBehind {
+        modifier.size(size).clip(CircleShape).background(base).drawBehind {
             drawCircle(Brush.radialGradient(listOf(a, Color.Transparent), center = Offset(this.size.width * 0.2f, this.size.height * 0.15f), radius = this.size.width * 0.95f))
             drawCircle(Brush.radialGradient(listOf(b.copy(alpha = 0.9f), Color.Transparent), center = Offset(this.size.width * 0.9f, this.size.height * 0.95f), radius = this.size.width * 0.8f))
         },
-        contentAlignment = Alignment.Center,
     ) {
-        Text(
-            p.name.trim().take(1).uppercase().ifBlank { "+" },
-            fontSize = (size.value * 0.42f).sp, fontWeight = FontWeight.Bold, color = Color.White, letterSpacing = (-0.5).sp,
+        androidx.compose.foundation.Image(
+            androidx.compose.ui.res.painterResource(faceArt[face.mod(faceArt.size)]), null,
+            Modifier.fillMaxSize().padding(start = size * 0.1f, end = size * 0.06f, top = size * 0.14f).offset(y = size * 0.04f),
         )
     }
 }
@@ -119,14 +136,14 @@ fun ProfileRow(profiles: List<Profile>, current: Profile, managing: Boolean, onC
     Row(horizontalArrangement = Arrangement.spacedBy(36.dp), verticalAlignment = Alignment.Top) {
         val start = profiles.indexOfFirst { it.id == current.id }.coerceAtLeast(0)
         profiles.forEachIndexed { i, p ->
-            ProfileTile(p, managing, { onChoose(p) }, if (i == start) Modifier.focusRequester(first) else Modifier)
+            ProfileTile(p, managing, p.id == current.id && profiles.size > 1, { onChoose(p) }, if (i == start) Modifier.focusRequester(first) else Modifier)
         }
         if (profiles.size < Profiles.MAX) AddTile(onAdd)
     }
 }
 
 @Composable
-private fun ProfileTile(p: Profile, managing: Boolean, onClick: () -> Unit, modifier: Modifier) {
+private fun ProfileTile(p: Profile, managing: Boolean, isCurrent: Boolean, onClick: () -> Unit, modifier: Modifier) {
     var focused by remember { mutableStateOf(false) }
     val glow by animateFloatAsState(if (focused) 1f else 0f, label = "glow")
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(132.dp)) {
@@ -143,12 +160,15 @@ private fun ProfileTile(p: Profile, managing: Boolean, onClick: () -> Unit, modi
             ) {
                 Avatar(p, 120.dp)
             }
-            if (managing) {
+            if (managing || isCurrent) {
                 Box(
                     Modifier.align(Alignment.Center).offset(42.dp, 42.dp).size(34.dp).background(Color.White, CircleShape)
                         .border(3.dp, Palette.Ink, CircleShape),
                     contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Settings, "Edit", Modifier.size(16.dp), tint = Color(0xFF111111)) }
+                ) {
+                    if (managing) Icon(Icons.SettingsFilled, "Edit", Modifier.size(16.dp), tint = Color(0xFF111111))
+                    else Icon(Icons.CheckFilled, "Current profile", Modifier.size(16.dp), tint = Color(0xFF111111))
+                }
             }
         }
         Text(p.name, fontSize = 15.sp, fontWeight = if (focused) FontWeight.SemiBold else FontWeight.Medium,
@@ -178,11 +198,10 @@ private fun AddTile(onClick: () -> Unit) {
                 modifier = Modifier.size(120.dp).onFocusChanged { focused = it.isFocused },
                 shape = ClickableSurfaceDefaults.shape(CircleShape),
                 colors = ClickableSurfaceDefaults.colors(
-                    containerColor = Color.White.copy(alpha = 0.06f), contentColor = Palette.Dim,
+                    containerColor = Color(0xFF3A2470), contentColor = Color.White,
                     focusedContainerColor = Color.White, focusedContentColor = Color(0xFF111111),
                 ),
                 scale = ClickableSurfaceDefaults.scale(focusedScale = 1.1f),
-                border = ClickableSurfaceDefaults.border(border = androidx.tv.material3.Border(BorderStroke(1.5.dp, Color.White.copy(alpha = 0.22f)), shape = CircleShape)),
             ) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Icon(Icons.Plus, "Add profile", Modifier.size(36.dp)) }
             }
@@ -211,7 +230,7 @@ fun ProfileEditor(
                 Box(contentAlignment = Alignment.Center) {
                     val c = Color(Profiles.colours[draft.colour.mod(Profiles.colours.size)].first)
                     Box(Modifier.size(260.dp).background(Brush.radialGradient(listOf(c.copy(alpha = 0.3f), Color.Transparent))))
-                    Avatar(draft.copy(name = draft.name.ifBlank { " " }), 168.dp)
+                    Avatar(draft, 168.dp)
                 }
                 Text(draft.name.ifBlank { if (isNew) "New profile" else profile.name }, fontSize = 24.sp, fontWeight = FontWeight.Bold,
                     letterSpacing = (-0.5).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -224,13 +243,28 @@ fun ProfileEditor(
                         TextFieldRow("Name", draft.name, "Type a name") { draft = draft.copy(name = it.take(20)) }
                     }
                     Spacer(Modifier.height(14.dp))
-                    SectionLabel("Colour")
-                    Row(Modifier.padding(start = 4.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Profiles.colours.indices.forEach { i -> Swatch(i, draft.colour == i) { draft = draft.copy(colour = i) } }
+                    SectionLabel("Avatar")
+                    val faces = (if (draft.kids) listOf(Profiles.KIDS_FACE) else emptyList()) + (0 until Profiles.FACES)
+                    faces.chunked(7).forEach { line ->
+                        Row(Modifier.padding(start = 6.dp, top = 4.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            line.forEach { f -> FaceChoice(f, draft.colour, draft.face == f) { draft = draft.copy(face = f) } }
+                        }
+                    }
+                    if (draft.face != Profiles.KIDS_FACE) {
+                        SectionLabel("Colour")
+                        Row(Modifier.padding(start = 4.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Profiles.colours.indices.forEach { i -> Swatch(i, draft.colour == i) { draft = draft.copy(colour = i) } }
+                        }
                     }
                     if (!main) {
                         Spacer(Modifier.height(8.dp))
-                        Group { ToggleRow("Kids profile", draft.kids, { draft = draft.copy(kids = it) }) }
+                        Group { ToggleRow("Kids profile", draft.kids, { on ->
+                            draft = draft.copy(kids = on, face = when {
+                                on -> Profiles.KIDS_FACE
+                                draft.face == Profiles.KIDS_FACE -> 0
+                                else -> draft.face
+                            })
+                        }) }
                     }
                 }
                 if (draft.kids) {
@@ -263,6 +297,21 @@ fun ProfileEditor(
             }
         }
     }
+}
+
+@Composable
+private fun FaceChoice(face: Int, colour: Int, selected: Boolean, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.size(48.dp),
+        shape = ClickableSurfaceDefaults.shape(CircleShape),
+        colors = ClickableSurfaceDefaults.colors(containerColor = Color.Transparent, focusedContainerColor = Color.Transparent),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.15f),
+        border = ClickableSurfaceDefaults.border(
+            border = androidx.tv.material3.Border(BorderStroke(2.5.dp, if (selected) Color.White else Color.Transparent), shape = CircleShape),
+            focusedBorder = androidx.tv.material3.Border(BorderStroke(2.5.dp, Color.White), shape = CircleShape),
+        ),
+    ) { Avatar(face, colour, 48.dp) }
 }
 
 private fun next(list: List<Int>, value: Int): Int = list[(list.indexOf(value) + 1).mod(list.size)]
@@ -380,7 +429,7 @@ private fun PadKey(label: String?, icon: androidx.compose.ui.graphics.vector.Ima
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             if (label != null) Text(label, fontSize = 20.sp, fontWeight = FontWeight.Medium)
-            else if (icon != null) Icon(icon, description, Modifier.size(20.dp))
+            else if (icon != null) StateIcon(icon, description, Modifier.size(20.dp))
         }
     }
 }

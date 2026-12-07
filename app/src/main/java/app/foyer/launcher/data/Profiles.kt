@@ -13,6 +13,8 @@ data class Profile(
     val name: String,
     /** Index into [Profiles.colours]. */
     val colour: Int = 0,
+    /** Which face the avatar shows: 0 until [Profiles.FACES], or [Profiles.KIDS_FACE]. */
+    val face: Int = 0,
     val kids: Boolean = false,
     /** Kids only: the apps this profile may open. */
     val apps: Set<String> = emptySet(),
@@ -28,6 +30,9 @@ enum class KidsLock { NONE, LIMIT, BEDTIME }
 object Profiles {
     const val MAIN = "main"
     const val MAX = 5
+    const val FACES = 12
+    /** The KIDS wordmark instead of a face. */
+    const val KIDS_FACE = 99
     /** Bedtime lasts until this minute of the day (6 am). */
     private const val MORNING = 6 * 60
 
@@ -55,7 +60,7 @@ object Profiles {
             val apps = o.optJSONArray("apps")?.let { a -> (0 until a.length()).map { a.getString(it) }.toSet() }.orEmpty()
             Profile(
                 o.optString("id").ifBlank { return@mapNotNull null }, o.optString("name", "Me"), o.optInt("colour"),
-                o.optBoolean("kids"), apps, o.optInt("limit"), o.optInt("bedtime", -1),
+                o.optInt("face", o.optInt("colour") % FACES), o.optBoolean("kids"), apps, o.optInt("limit"), o.optInt("bedtime", -1),
             )
         }.distinctBy { it.id }
         // There is always a main profile, and it is never a Kids one: it owns Settings.
@@ -65,7 +70,7 @@ object Profiles {
 
     fun toJson(list: List<Profile>): String = JSONArray().apply {
         list.forEach { p ->
-            put(JSONObject().put("id", p.id).put("name", p.name).put("colour", p.colour).put("kids", p.kids)
+            put(JSONObject().put("id", p.id).put("name", p.name).put("colour", p.colour).put("face", p.face).put("kids", p.kids)
                 .put("apps", JSONArray(p.apps.sorted())).put("limit", p.limitMinutes).put("bedtime", p.bedtime))
         }
     }.toString()
@@ -79,6 +84,9 @@ object Profiles {
     /** The next colour no one is using yet. */
     fun nextColour(existing: List<Profile>): Int =
         colours.indices.firstOrNull { c -> existing.none { it.colour == c } } ?: (existing.size % colours.size)
+
+    fun nextFace(existing: List<Profile>): Int =
+        (0 until FACES).firstOrNull { f -> existing.none { it.face == f } } ?: (existing.size % FACES)
 
     fun hashPin(pin: String, salt: String): String =
         MessageDigest.getInstance("SHA-256").digest("$salt:$pin".toByteArray()).joinToString("") { "%02x".format(it) }

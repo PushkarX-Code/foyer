@@ -175,7 +175,7 @@ fun HeroIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, a: Color, b:
                 .background(Brush.radialGradient(listOf(b.copy(alpha = 0.9f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(170f, 170f), radius = 170f), shape)
                 .border(1.dp, Color.White.copy(alpha = 0.14f), shape),
             contentAlignment = Alignment.Center,
-        ) { androidx.tv.material3.Icon(icon, null, Modifier.size(36.dp), tint = Color.White) }
+        ) { androidx.tv.material3.Icon(Icons.filled(icon), null, Modifier.size(36.dp), tint = Color.White) }
     }
     Spacer(Modifier.height(10.dp))
 }

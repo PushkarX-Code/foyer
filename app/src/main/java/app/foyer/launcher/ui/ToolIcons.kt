@@ -242,7 +242,7 @@ private fun AuroraTile(app: TvApp) {
             .background(Brush.radialGradient(listOf(a, Color.Transparent), center = Offset(60f, 40f), radius = 380f))
             .background(Brush.radialGradient(listOf(b.copy(alpha = 0.85f), Color.Transparent), center = Offset(380f, 260f), radius = 320f)),
     ) {
-        androidx.tv.material3.Icon(icon, null, Modifier.align(Alignment.TopEnd).padding(12.dp).size(18.dp), tint = Color.White.copy(alpha = 0.9f))
+        androidx.tv.material3.Icon(Icons.filled(icon), null, Modifier.align(Alignment.TopEnd).padding(12.dp).size(18.dp), tint = Color.White.copy(alpha = 0.9f))
         Text(app.label, Modifier.align(Alignment.BottomStart).padding(start = 14.dp, bottom = 11.dp),
             fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Color.White, letterSpacing = (-0.5).sp, lineHeight = 20.sp)
     }
