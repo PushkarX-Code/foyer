@@ -135,6 +135,8 @@ data class SettingsModel(
     val ambientPreview: Any? = null,
     val dataSaver: Boolean = false,
     val onlyMine: Boolean = true,
+    val profileCount: Int = 1,
+    val hasPin: Boolean = false,
     val playlistUrl: String = "",
     val adLevel: AdBlock.Level = AdBlock.Level.OFF,
     val adMessage: String? = null,
@@ -180,6 +182,8 @@ interface SettingsActions {
     fun useAsTvScreensaver() {}
     fun setDataSaver(on: Boolean) {}
     fun setOnlyMine(on: Boolean) {}
+    fun openProfiles() {}
+    fun changePin() {}
     fun setPlaylist(url: String) {}
     fun setAdLevel(level: AdBlock.Level) {}
 }
@@ -256,6 +260,8 @@ fun SettingsScreen(vm: HomeViewModel, profile: DeviceProfile) {
         dreamMessage = vm.dreamMessage,
         dataSaver = vm.dataSaver,
         onlyMine = vm.onlyMine,
+        profileCount = vm.profiles.size,
+        hasPin = vm.hasPin,
         playlistUrl = vm.playlistUrl,
         adLevel = vm.adLevel,
         adMessage = vm.adMessage,
@@ -280,6 +286,8 @@ fun SettingsScreen(vm: HomeViewModel, profile: DeviceProfile) {
             override fun useAsTvScreensaver() = vm.useAsTvScreensaver()
             override fun setDataSaver(on: Boolean) = vm.changeDataSaver(on)
             override fun setOnlyMine(on: Boolean) = vm.changeOnlyMine(on)
+            override fun openProfiles() { vm.openPicker(); vm.toggleManage() }
+            override fun changePin() = if (vm.hasPin) vm.changePin() else vm.askNewPin { }
             override fun setPlaylist(url: String) = vm.changePlaylistUrl(url)
             override fun setAdLevel(level: AdBlock.Level) = vm.changeAdLevel(level)
             override fun setTier(tier: Tier?) = app.setTier(tier)
@@ -445,6 +453,10 @@ private fun HomeSection(m: SettingsModel, a: SettingsActions) {
         HomeMode.REDIRECT -> if (m.redirectEnabled) "The Home button opens this home screen." else "Paused: Home opens the TV's own home screen."
         HomeMode.NONE -> "Not set up: Home still opens the TV's own home screen."
     })
+    Group("Profiles") {
+        SettingRow("Profiles", a::openProfiles, value = "${m.profileCount}", chevron = true)
+        SettingRow("Parent PIN", a::changePin, value = if (m.hasPin) "On" else "Off", chevron = true)
+    }
     Group {
         SettingRow("Home button service", a::openRedirectSettings, value = if (m.redirectServiceOn) "On" else "Off", chevron = true)
         if (m.redirectServiceOn) ToggleRow("Use as home screen", m.redirectEnabled, a::setRedirectEnabled)

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -53,11 +54,16 @@ fun OnboardingScreen(vm: HomeViewModel) {
         onOpenService = { vm.openRedirectSettings() },
         onRunPro = vm::runProMode,
         onFinish = vm::finishOnboarding,
+        profiles = vm.profiles,
+        onEditProfile = vm::startEdit,
+        onAddProfile = vm::addProfile,
+        startStep = vm.setupStep,
+        onStep = { vm.setupStep = it },
     )
 }
 
 /**
- * First start: 1 welcome, 2 Home button service, 3 optional Pro mode, 4 done. The service
+ * First start: 1 welcome, 2 profiles, 3 Home button service, 4 optional Pro mode, 5 done. The service
  * status refreshes when the user comes back from the TV's settings.
  */
 @Composable
@@ -67,15 +73,19 @@ fun OnboardingContent(
     onRunPro: () -> Unit,
     onFinish: () -> Unit,
     startStep: Int = 0,
+    profiles: List<app.foyer.launcher.data.Profile> = listOf(app.foyer.launcher.data.Profiles.default()),
+    onEditProfile: (app.foyer.launcher.data.Profile) -> Unit = {},
+    onAddProfile: () -> Unit = {},
+    onStep: (Int) -> Unit = {},
 ) {
     var step by rememberSaveable { mutableIntStateOf(startStep) }
     val primary = remember(step) { FocusRequester() }
-    LaunchedEffect(step, model.serviceOn) { primary.requestFocusWhenReady() }
+    LaunchedEffect(step, model.serviceOn) { onStep(step); primary.requestFocusWhenReady() }
 
     Box(Modifier.fillMaxSize().background(Palette.Ink).background(
         Brush.radialGradient(listOf(Color(0xFF1E2B4D).copy(alpha = 0.7f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(960f, -100f), radius = 1300f),
     )) {
-        Column(Modifier.align(Alignment.Center).width(560.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.align(Alignment.Center).widthIn(min = 560.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             when (step) {
                 0 -> {
                     Image(painterResource(R.drawable.lockup), contentDescription = "Froyer", modifier = Modifier.height(40.dp))
@@ -87,11 +97,18 @@ fun OnboardingContent(
                     }
                 }
                 1 -> {
+                    Title("Who's watching?")
+                    Body("Add everyone who uses this TV. Kids profiles get their own space.")
+                    Spacer(Modifier.height(30.dp))
+                    ProfileRow(profiles, profiles.first(), managing = false, onChoose = onEditProfile, onAdd = onAddProfile, first = primary)
+                    Buttons { CardPill("Next", null, primary = true, onClick = { step = 2 }) }
+                }
+                2 -> {
                     HeroIcon(Icons.House, Color(0xFF3A7BFF), Color(0xFF00D4A0))
                     Title("Use the Home button")
                     if (model.serviceOn) {
                         Body("Done. Home now opens here.")
-                        Buttons { CardPill("Next", null, primary = true, onClick = { step = 2 }, modifier = Modifier.focusRequester(primary)) }
+                        Buttons { CardPill("Next", null, primary = true, onClick = { step = 3 }, modifier = Modifier.focusRequester(primary)) }
                     } else {
                         Body("In Accessibility, turn on Froyer Home button, then press Back.")
                         if (model.restrictedSettings) {
@@ -100,17 +117,17 @@ fun OnboardingContent(
                         }
                         Buttons {
                             CardPill("Open settings", null, primary = true, onClick = onOpenService, modifier = Modifier.focusRequester(primary))
-                            CardPill("Skip", null, primary = false, onClick = { step = 2 })
+                            CardPill("Skip", null, primary = false, onClick = { step = 3 })
                         }
                     }
                 }
-                2 -> {
+                3 -> {
                     HeroIcon(Icons.Bolt, Color(0xFFFFB13B), Color(0xFFFF4FA3))
                     Title("Pro mode")
                     when {
                         model.homeMode == HomeMode.DEFAULT -> {
                             Body("Done. No flash at start-up.")
-                            Buttons { CardPill("Next", null, primary = true, onClick = { step = 3 }, modifier = Modifier.focusRequester(primary)) }
+                            Buttons { CardPill("Next", null, primary = true, onClick = { step = 4 }, modifier = Modifier.focusRequester(primary)) }
                         }
                         model.proBusy -> Body(model.proMessage ?: "Working…")
                         else -> {
@@ -118,7 +135,7 @@ fun OnboardingContent(
                             model.proMessage?.let { Spacer(Modifier.height(6.dp)); Text(it, fontSize = 11.5.sp, color = Palette.Accent) }
                             Buttons {
                                 CardPill("Turn on", null, primary = true, onClick = onRunPro, modifier = Modifier.focusRequester(primary))
-                                CardPill("Skip", null, primary = false, onClick = { step = 3 })
+                                CardPill("Skip", null, primary = false, onClick = { step = 4 })
                             }
                         }
                     }
@@ -135,7 +152,7 @@ fun OnboardingContent(
             Modifier.align(Alignment.BottomCenter).padding(bottom = 48.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            repeat(4) { i ->
+            repeat(5) { i ->
                 Box(Modifier.size(if (i == step) 22.dp else 7.dp, 7.dp).background(
                     if (i == step) Color.White else Color.White.copy(alpha = 0.3f), CircleShape,
                 ))

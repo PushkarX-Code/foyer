@@ -123,6 +123,39 @@ class Tmdb(private val token: String, private val http: OkHttpClient, private va
     }
 
     /**
+     * Kid-safe rows for a Kids profile: family and animated films rated up to PG, and children's
+     * series. [providers] limits them to the services the parent allowed.
+     */
+    suspend fun kids(region: String, cache: File, providers: String?): List<Row> = withContext(Dispatchers.IO) {
+        if (cache.exists() && System.currentTimeMillis() - cache.lastModified() < 12 * 3600_000L) {
+            runCatching { return@withContext parseRows(JSONArray(cache.readText())) }
+        }
+        val where = "watch_region=$region&with_watch_monetization_types=flatrate&language=en-US&include_adult=false&sort_by=popularity.desc" +
+            (providers?.let { "&with_watch_providers=$it" } ?: "")
+        val safe = "certification_country=US&certification.lte=PG"
+        val specs = listOf(
+            Triple("Cartoons", "tv", "/discover/tv?$where&with_genres=10762"),
+            Triple("Animated films", "movie", "/discover/movie?$where&$safe&with_genres=16"),
+            Triple("Family films", "movie", "/discover/movie?$where&$safe&with_genres=10751"),
+        )
+        val rows = coroutineScope {
+            specs.map { (name, type, path) ->
+                async {
+                    runCatching {
+                        val res = get(path).getJSONArray("results")
+                        Row(name, (0 until res.length()).map { res.getJSONObject(it) }
+                            .filter { it.optString("backdrop_path").isNotBlank() }.map { brief(it, type) })
+                    }.getOrNull()
+                }
+            }.awaitAll()
+        }.filterNotNull().filter { it.items.size >= 4 }
+        if (rows.isNotEmpty()) cache.writeText(JSONArray().apply {
+            rows.forEach { r -> put(JSONObject().put("title", r.title).put("items", serialize(r.items))) }
+        }.toString())
+        rows
+    }
+
+    /**
      * TMDB's ids for each streaming service in [region], best match first. Ad tiers and
      * add-on channels are left out; the TV app opens the main service anyway.
      */

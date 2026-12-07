@@ -32,6 +32,15 @@ import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.core.content.ContextCompat
 import app.foyer.launcher.ui.AppsScreen
+import app.foyer.launcher.ui.KidsHome
+import app.foyer.launcher.ui.LocalProfileChip
+import app.foyer.launcher.ui.PinPad
+import app.foyer.launcher.ui.ProfileChip
+import app.foyer.launcher.ui.ProfileEditor
+import app.foyer.launcher.ui.ProfilePicker
+import app.foyer.launcher.ui.TimesUpScreen
+import app.foyer.launcher.data.Builtins
+import app.foyer.launcher.data.KidsLock
 import app.foyer.launcher.ui.AllTabs
 import app.foyer.launcher.ui.AppsOnlyTabs
 import app.foyer.launcher.live.LiveContent
@@ -83,7 +92,12 @@ class MainActivity : ComponentActivity() {
         // A home screen never closes on Back. Back closes a panel, ends a move, or returns to Home.
         onBackPressedDispatcher.addCallback(this) {
             when {
+                vm.pinPrompt != null -> vm.cancelPin()
+                vm.editing != null -> vm.cancelEdit()
                 vm.showOnboarding -> Unit
+                vm.isKids && vm.kidsLock != KidsLock.NONE && !vm.pickerOpen -> Unit
+                vm.pickerOpen -> vm.closePicker()
+                vm.isKids -> Unit
                 vm.quickOpen -> vm.closeQuick()
                 vm.usbMounted != null -> vm.dismissUsb()
                 vm.menuApp != null -> vm.closeAppMenu()
@@ -105,10 +119,41 @@ class MainActivity : ComponentActivity() {
             CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides density) {
             FroyerTheme {
                 if (vm.showOnboarding) {
-                    OnboardingScreen(vm)
+                    if (vm.editing != null) Editor() else OnboardingScreen(vm)
+                    Pin()
                     return@FroyerTheme
                 }
+                when {
+                    vm.editing != null -> Editor()
+                    vm.isKids && vm.kidsLock != KidsLock.NONE && !vm.pickerOpen ->
+                        TimesUpScreen(vm.current, vm.kidsLock, vm::grantTime) { vm.openPicker(forced = true) }
+                    vm.pickerOpen -> ProfilePicker(vm.profiles, vm.current, vm.managing, vm::chooseProfile, vm::addProfile, vm::toggleManage)
+                    vm.isKids -> KidsHome(vm.current, vm.apps, vm.kidsRows, vm.kidsLeft, profile, loader, vm::launchApp, vm::openKidsTitle) { vm.openPicker() }
+                    else -> Main(profile, loader, notice)
+                }
+                Pin()
+            }
+            }
+        }
+    }
+
+    /** The parent PIN pad, drawn last so it sits over everything, setup included. */
+    @androidx.compose.runtime.Composable
+    private fun Pin() {
+        val prompt = vm.pinPrompt ?: return
+        androidx.compose.runtime.key(prompt) { PinPad(prompt.create, vm::submitPin, vm::cancelPin) }
+    }
+
+    @androidx.compose.runtime.Composable
+    private fun Editor() {
+        val p = vm.editing ?: return
+        ProfileEditor(p, vm.editingIsNew, vm.allApps.filter { !Builtins.isBuiltin(it.pkg) }, vm::saveProfile, { vm.deleteProfile(p) }, vm::cancelEdit)
+    }
+
+    @androidx.compose.runtime.Composable
+    private fun Main(profile: app.foyer.launcher.perf.DeviceProfile, loader: coil3.ImageLoader, notice: TopNotice?) {
                 CompositionLocalProvider(
+                    LocalProfileChip provides ProfileChip(vm.current) { vm.openPicker() },
                     LocalTopNotice provides notice,
                     LocalQuickPanel provides QuickEntry({ vm.quickOpen = true }, vm.quickClosed),
                 ) {
@@ -150,9 +195,6 @@ class MainActivity : ComponentActivity() {
                 if (vm.movingPkg != null) MoveHint()
                 if (vm.quickOpen) QuickSettings(vm)
                 }
-            }
-            }
-        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -168,7 +210,7 @@ class MainActivity : ComponentActivity() {
 
     /** First Home after the TV starts or wakes: open the chosen app or input instead, once. */
     private fun openStartTarget() {
-        if (safe || vm.showOnboarding) return
+        if (safe || vm.showOnboarding || vm.pickerForced || vm.isKids) return
         if (Startup.shouldOpen(app.prefs)) Startup.open(this, vm.startTarget)
     }
 

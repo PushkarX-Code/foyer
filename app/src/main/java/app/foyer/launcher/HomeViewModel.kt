@@ -12,6 +12,10 @@ import app.foyer.launcher.screensaver.AmbientActivity
 import app.foyer.launcher.screensaver.AmbientStyle
 import app.foyer.launcher.data.Arrange
 import app.foyer.launcher.data.Builtins
+import app.foyer.launcher.data.KidsLock
+import app.foyer.launcher.data.Profile
+import app.foyer.launcher.data.Profiles
+import app.foyer.launcher.system.KidsClock
 import app.foyer.launcher.live.Channel
 import app.foyer.launcher.live.LiveState
 import app.foyer.launcher.live.LiveTv
@@ -69,6 +73,9 @@ import java.util.Locale
 
 enum class Screen { HOME, MOVIES, SHOWS, LIVE, APPS, LIBRARY, SETTINGS, SEARCH, FILES, TVINFO, APPMANAGER }
 
+/** The PIN pad: checking the parent PIN, or choosing a new one. */
+data class PinPrompt(val create: Boolean, val onOk: () -> Unit)
+
 enum class ArtworkState { LOADING, READY, NO_KEY, FAILED }
 
 enum class UpdateState { IDLE, CHECKING, CHECK_FAILED, UP_TO_DATE, AVAILABLE, NEEDS_PERMISSION, DOWNLOADING, INSTALLING, FAILED }
@@ -121,6 +128,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var showOnboarding by mutableStateOf(!foyer.prefs.onboarded)
         private set
+    /** Which setup page is showing, kept here so it survives a trip to the profile editor. */
+    var setupStep by mutableStateOf(0)
     /** Section Settings opens on next time it's shown. */
     var settingsSection by mutableStateOf(SettingsSection.HOME)
 
@@ -459,7 +468,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun rebuildApps() {
-        apps = Arrange.order(allApps, appOrder) { it.pkg }.filter { it.pkg !in hiddenApps }
+        apps = if (current.kids) Arrange.order(allApps, appOrder) { it.pkg }.filter { it.pkg in current.apps }
+        else Arrange.order(allApps, appOrder) { it.pkg }.filter { it.pkg !in hiddenApps }
         recents = Arrange.recents(Arrange.launchesFromJson(foyer.prefs.launches), usageMap, apps, { it.pkg })
     }
 
@@ -961,6 +971,171 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         SleepTimer.set(foyer, foyer.prefs, SleepTimer.next(left))
     }
 
+    /* ---------- Profiles and Kids ---------- */
+
+    var profiles by mutableStateOf(Profiles.fromJson(foyer.prefs.profiles))
+        private set
+    var current by mutableStateOf(profiles.firstOrNull { it.id == foyer.prefs.profileId } ?: profiles.first())
+        private set
+    val isKids: Boolean get() = current.kids
+    /** "Who's watching?" is showing. When [pickerForced] (start-up, wake), Back can't close it. */
+    var pickerOpen by mutableStateOf(foyer.prefs.onboarded && profiles.size > 1)
+        private set
+    var pickerForced by mutableStateOf(pickerOpen)
+        private set
+    var managing by mutableStateOf(false)
+        private set
+    /** Profile being created or edited. */
+    var editing by mutableStateOf<Profile?>(null)
+        private set
+    var editingIsNew by mutableStateOf(false)
+        private set
+    var pinPrompt by mutableStateOf<PinPrompt?>(null)
+        private set
+    var kidsLock by mutableStateOf(KidsLock.NONE)
+        private set
+    var kidsLeft by mutableStateOf<Int?>(null)
+        private set
+    var kidsRows by mutableStateOf<List<Row>>(emptyList())
+        private set
+    val hasPin: Boolean get() = foyer.prefs.pinHash.isNotBlank()
+
+    fun openPicker(forced: Boolean = false) {
+        if (forced && profiles.size < 2) return
+        pickerOpen = true
+        pickerForced = forced
+    }
+
+    fun closePicker() {
+        if (managing) { managing = false; return }
+        if (!pickerForced) pickerOpen = false
+    }
+
+    fun chooseProfile(p: Profile) {
+        if (managing) { startEdit(p); return }
+        if (current.kids && !p.kids && hasPin) askPin { switchTo(p) } else switchTo(p)
+    }
+
+    /** Edit mode on the picker. From a Kids profile, a parent's PIN is needed first. */
+    fun toggleManage() = guarded { managing = !managing }
+
+    fun addProfile() {
+        if (profiles.size >= Profiles.MAX) return
+        guarded {
+            editing = Profile(Profiles.newId(profiles), "", Profiles.nextColour(profiles))
+            editingIsNew = true
+        }
+    }
+
+    fun startEdit(p: Profile) { editing = p; editingIsNew = false }
+
+    fun cancelEdit() { editing = null }
+
+    fun saveProfile(p: Profile) {
+        val clean = p.copy(
+            name = p.name.trim().ifBlank { if (p.kids) "Kids" else "Profile" }.take(20),
+            kids = p.kids && p.id != Profiles.MAIN,
+        )
+        if (clean.kids && !hasPin) askNewPin { commitProfile(clean) } else commitProfile(clean)
+    }
+
+    private fun commitProfile(p: Profile) {
+        profiles = if (profiles.any { it.id == p.id }) profiles.map { if (it.id == p.id) p else it } else profiles + p
+        foyer.prefs.profiles = Profiles.toJson(profiles)
+        if (p.id == current.id) {
+            current = p
+            rebuildApps()
+            KidsClock.refresh()
+            if (p.kids) loadKids()
+        }
+        editing = null
+    }
+
+    fun deleteProfile(p: Profile) {
+        if (p.id == Profiles.MAIN) return
+        profiles = profiles.filter { it.id != p.id }
+        foyer.prefs.profiles = Profiles.toJson(profiles)
+        foyer.prefs.deleteProfileData(p.id)
+        editing = null
+        if (current.id == p.id) switchTo(profiles.first())
+        if (profiles.size < 2) { managing = false; pickerForced = false }
+    }
+
+    private fun switchTo(p: Profile) {
+        val onlyBefore = onlyMine
+        foyer.prefs.profileId = p.id
+        current = p
+        pickerOpen = false; pickerForced = false; managing = false
+        val prefs = foyer.prefs
+        hiddenApps = prefs.hiddenApps
+        showTitlesOnHome = prefs.showTitlesOnHome
+        showAppsOnHome = prefs.showAppsOnHome
+        showInputsOnHome = prefs.showInputsOnHome
+        showRecentOnHome = prefs.showRecentOnHome
+        showGamesOnHome = prefs.showGamesOnHome
+        appOrder = prefs.appOrder
+        appRows = Arrange.rowsFromJson(prefs.appRows)
+        topShelf = prefs.topShelf
+        compact = prefs.compact
+        onlyMine = prefs.onlyMine
+        myList = runCatching { foyer.tmdb.parse(JSONArray(prefs.myList)) }.getOrDefault(emptyList())
+        screen = Screen.HOME
+        rebuildApps()
+        if (onlyMine != onlyBefore) reloadContent() else refreshForYou()
+        if (liveChannels.isNotEmpty()) liveRows = LiveTv.rows(liveChannels, prefs.liveFavourites)
+        KidsClock.refresh()
+        if (p.kids) loadKids()
+    }
+
+    /** Runs [action] at once, or after the parent PIN when a Kids profile is in use. */
+    private fun guarded(action: () -> Unit) { if (isKids && hasPin) askPin(action) else action() }
+
+    fun askPin(onOk: () -> Unit) { pinPrompt = PinPrompt(create = false, onOk = onOk) }
+
+    fun askNewPin(onOk: () -> Unit) { pinPrompt = PinPrompt(create = true, onOk = onOk) }
+
+    /** Checks or sets the PIN. Returns false when it's wrong. */
+    fun submitPin(pin: String): Boolean {
+        val prompt = pinPrompt ?: return false
+        val hash = Profiles.hashPin(pin, foyer.prefs.pinSalt)
+        if (prompt.create) foyer.prefs.pinHash = hash
+        else if (hash != foyer.prefs.pinHash) return false
+        pinPrompt = null
+        prompt.onOk()
+        return true
+    }
+
+    fun cancelPin() { pinPrompt = null }
+
+    fun changePin() = askPin { askNewPin { } }
+
+    /** Time's up: a parent adds 30 minutes. */
+    fun grantTime() = askPin { KidsClock.grant(30) }
+
+    fun loadKids() {
+        if (!foyer.tmdb.enabled || !current.kids) { kidsRows = emptyList(); return }
+        val allowed = Services.all.filter { s -> s.packages.any { it in current.apps } }
+        if (allowed.isEmpty()) { kidsRows = emptyList(); return }
+        viewModelScope.launch {
+            val ids = providerIds ?: runCatching { foyer.tmdb.providerIds(region()) }.getOrNull()
+                ?.takeIf { it.isNotEmpty() }?.also { providerIds = it }
+            val filter = ids?.let { m -> allowed.flatMap { m[it.label].orEmpty().take(1) }.joinToString("|").ifBlank { null } }
+            if (filter == null) { kidsRows = emptyList(); return@launch }
+            kidsRows = runCatching { foyer.tmdb.kids(region(), foyer.cacheDir.resolve("kids_${filter.hashCode()}.json"), filter) }.getOrDefault(emptyList())
+        }
+    }
+
+    /** Opens a kids title in one of the allowed apps. */
+    fun openKidsTitle(t: Title) {
+        viewModelScope.launch {
+            val full = detailed(t)
+            val allowed = Services.all.filter { s -> s.packages.any { it in current.apps } }
+            val service = full.providers.firstNotNullOfOrNull { Services.forProviderName(it)?.takeIf { s -> s in allowed } } ?: allowed.firstOrNull() ?: return@launch
+            val pkg = service.packages.first { it in current.apps }
+            perform(Watch.Open(service.label, pkg, full))
+        }
+    }
+
     /* ---------- Live TV ---------- */
 
     var liveRows by mutableStateOf<List<Pair<String, List<Channel>>>>(emptyList())
@@ -1183,7 +1358,11 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         refreshSetup()
         refreshSafety()
         refreshForYou()
+        if (current.kids) loadKids()
         viewModelScope.launch { SleepTimer.endsAt.collect { sleepEndsAt = it } }
+        viewModelScope.launch { KidsClock.lock.collect { kidsLock = it } }
+        viewModelScope.launch { KidsClock.left.collect { kidsLeft = it } }
+        viewModelScope.launch { KidsClock.slept.collect { openPicker(forced = true) } }
         viewModelScope.launch {
             Updater.installStatus.collect { status ->
                 if (status != null && updateState == UpdateState.INSTALLING) {

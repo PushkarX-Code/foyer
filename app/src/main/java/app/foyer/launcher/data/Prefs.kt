@@ -4,8 +4,58 @@ import android.content.Context
 import androidx.core.content.edit
 import app.foyer.launcher.perf.Tier
 
-class Prefs(context: Context) {
+class Prefs(private val context: Context) {
     private val sp = context.getSharedPreferences("foyer", Context.MODE_PRIVATE)
+
+    /* ---------- Profiles ---------- */
+
+    /** The person using the TV now. Settings marked per profile below are kept separately for each. */
+    var profileId: String
+        get() = sp.getString("profile", Profiles.MAIN) ?: Profiles.MAIN
+        set(value) { sp.edit { putString("profile", value) }; ps = profileFile(value) }
+
+    /** Per-profile settings. The main profile keeps the original file, so nothing is lost on update. */
+    private var ps = profileFile(profileId)
+
+    private fun profileFile(id: String) =
+        if (id == Profiles.MAIN) sp else context.getSharedPreferences("foyer_p_$id", Context.MODE_PRIVATE)
+
+    fun deleteProfileData(id: String) {
+        if (id == Profiles.MAIN) return
+        runCatching { context.getSharedPreferences("foyer_p_$id", Context.MODE_PRIVATE).edit { clear() } }
+        runCatching { context.deleteSharedPreferences("foyer_p_$id") }
+    }
+
+    var profiles: String
+        get() = sp.getString("profiles", "[]") ?: "[]"
+        set(value) = sp.edit { putString("profiles", value) }
+
+    /** Parent PIN, salted and hashed; blank when none is set. */
+    var pinHash: String
+        get() = sp.getString("pin_hash", "") ?: ""
+        set(value) = sp.edit { putString("pin_hash", value) }
+
+    val pinSalt: String
+        get() = sp.getString("pin_salt", null) ?: java.util.UUID.randomUUID().toString().also { v -> sp.edit { putString("pin_salt", v) } }
+
+    /** A Kids profile ran out of time; only the parent PIN clears it. */
+    var kidsLocked: Boolean
+        get() = sp.getBoolean("kids_locked", false)
+        set(value) = sp.edit { putBoolean("kids_locked", value) }
+
+    /** Extra time a parent gave with the PIN lasts until this moment. */
+    var kidsGrantUntil: Long
+        get() = sp.getLong("kids_grant_until", 0L)
+        set(value) = sp.edit { putLong("kids_grant_until", value) }
+
+    /** Kids watching time today, per profile: the day (yyyymmdd) and minutes. */
+    var usedDay: Int
+        get() = ps.getInt("used_day", 0)
+        set(value) = ps.edit { putInt("used_day", value) }
+
+    var usedMinutes: Int
+        get() = ps.getInt("used_minutes", 0)
+        set(value) = ps.edit { putInt("used_minutes", value) }
 
     /** null means Auto. */
     var tierOverride: Tier?
@@ -14,8 +64,8 @@ class Prefs(context: Context) {
 
     /** The user's saved titles, newest first, as TMDB JSON. Never leaves the TV. */
     var myList: String
-        get() = sp.getString("my_list", "[]") ?: "[]"
-        set(value) = sp.edit { putString("my_list", value) }
+        get() = ps.getString("my_list", "[]") ?: "[]"
+        set(value) = ps.edit { putString("my_list", value) }
 
     /** First-run setup has been completed or skipped. */
     var onboarded: Boolean
@@ -33,16 +83,16 @@ class Prefs(context: Context) {
         set(value) = sp.edit { putStringSet("pro_disabled", value) }
 
     var hiddenApps: Set<String>
-        get() = sp.getStringSet("hidden_apps", emptySet()).orEmpty()
-        set(value) = sp.edit { putStringSet("hidden_apps", value) }
+        get() = ps.getStringSet("hidden_apps", emptySet()).orEmpty()
+        set(value) = ps.edit { putStringSet("hidden_apps", value) }
 
     var showTitlesOnHome: Boolean
-        get() = sp.getBoolean("home_titles", true)
-        set(value) = sp.edit { putBoolean("home_titles", value) }
+        get() = ps.getBoolean("home_titles", true)
+        set(value) = ps.edit { putBoolean("home_titles", value) }
 
     var showAppsOnHome: Boolean
-        get() = sp.getBoolean("home_apps", true)
-        set(value) = sp.edit { putBoolean("home_apps", value) }
+        get() = ps.getBoolean("home_apps", true)
+        set(value) = ps.edit { putBoolean("home_apps", value) }
 
     /** Two-letter country for streaming availability; null follows the TV's language setting. */
     var regionOverride: String?
@@ -59,35 +109,35 @@ class Prefs(context: Context) {
 
     /** Package order chosen with Move, first to last. Apps not listed follow in the default order. */
     var appOrder: List<String>
-        get() = sp.getString("app_order", "").orEmpty().split(',').filter { it.isNotBlank() }
-        set(value) = sp.edit { putString("app_order", value.joinToString(",")) }
+        get() = ps.getString("app_order", "").orEmpty().split(',').filter { it.isNotBlank() }
+        set(value) = ps.edit { putString("app_order", value.joinToString(",")) }
 
     /** Rows the user made, as JSON (see Arrange). */
     var appRows: String
-        get() = sp.getString("app_rows", "[]") ?: "[]"
-        set(value) = sp.edit { putString("app_rows", value) }
+        get() = ps.getString("app_rows", "[]") ?: "[]"
+        set(value) = ps.edit { putString("app_rows", value) }
 
     /** When each app was last opened from Froyer, as JSON. Never leaves the TV. */
     var launches: String
-        get() = sp.getString("launches", "{}") ?: "{}"
-        set(value) = sp.edit { putString("launches", value) }
+        get() = ps.getString("launches", "{}") ?: "{}"
+        set(value) = ps.edit { putString("launches", value) }
 
     var showInputsOnHome: Boolean
-        get() = sp.getBoolean("home_inputs", true)
-        set(value) = sp.edit { putBoolean("home_inputs", value) }
+        get() = ps.getBoolean("home_inputs", true)
+        set(value) = ps.edit { putBoolean("home_inputs", value) }
 
     var showRecentOnHome: Boolean
-        get() = sp.getBoolean("home_recent", true)
-        set(value) = sp.edit { putBoolean("home_recent", value) }
+        get() = ps.getBoolean("home_recent", true)
+        set(value) = ps.edit { putBoolean("home_recent", value) }
 
     var showGamesOnHome: Boolean
-        get() = sp.getBoolean("home_games", true)
-        set(value) = sp.edit { putBoolean("home_games", value) }
+        get() = ps.getBoolean("home_games", true)
+        set(value) = ps.edit { putBoolean("home_games", value) }
 
     /** Focusing a streaming app shows that service's titles in the big preview. */
     var topShelf: Boolean
-        get() = sp.getBoolean("top_shelf", true)
-        set(value) = sp.edit { putBoolean("top_shelf", value) }
+        get() = ps.getBoolean("top_shelf", true)
+        set(value) = ps.edit { putBoolean("top_shelf", value) }
 
     /** What opens when the TV turns on (see StartTarget). */
     var startup: String
@@ -107,8 +157,8 @@ class Prefs(context: Context) {
     /** The TV has allowed Froyer's debugging key before, so using it shows no prompt. */
     /** Draws everything at 85% so more fits on screen. */
     var compact: Boolean
-        get() = sp.getBoolean("compact", false)
-        set(value) = sp.edit { putBoolean("compact", value) }
+        get() = ps.getBoolean("compact", false)
+        set(value) = ps.edit { putBoolean("compact", value) }
 
     var adbTrusted: Boolean
         get() = sp.getBoolean("adb_trusted", false)
@@ -126,18 +176,18 @@ class Prefs(context: Context) {
 
     /** Titles opened from Froyer, newest first, as TMDB JSON: the seeds for For you. Never leaves the TV. */
     var watched: String
-        get() = sp.getString("watched", "[]") ?: "[]"
-        set(value) = sp.edit { putString("watched", value) }
+        get() = ps.getString("watched", "[]") ?: "[]"
+        set(value) = ps.edit { putString("watched", value) }
 
     /** Show only films and series on services installed on this TV. */
     var onlyMine: Boolean
-        get() = sp.getBoolean("only_mine", true)
-        set(value) = sp.edit { putBoolean("only_mine", value) }
+        get() = ps.getBoolean("only_mine", true)
+        set(value) = ps.edit { putBoolean("only_mine", value) }
 
     /** Live channels saved as favourites, by stream address. */
     var liveFavourites: Set<String>
-        get() = sp.getStringSet("live_favourites", emptySet()).orEmpty()
-        set(value) = sp.edit { putStringSet("live_favourites", value) }
+        get() = ps.getStringSet("live_favourites", emptySet()).orEmpty()
+        set(value) = ps.edit { putStringSet("live_favourites", value) }
 
     /** The user's own playlist link for Live, or blank. */
     var playlistUrl: String

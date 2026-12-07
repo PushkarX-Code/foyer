@@ -6,6 +6,7 @@ import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import app.foyer.launcher.MainActivity
 import app.foyer.launcher.data.Prefs
+import app.foyer.launcher.data.Profiles
 import java.io.File
 
 /**
@@ -43,7 +44,9 @@ class HomeRedirectService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
-        if (pkg == packageName || !::prefs.isInitialized || !prefs.redirectEnabled) return
+        if (pkg == packageName || !::prefs.isInitialized) return
+        if (prefs.profileId != Profiles.MAIN && kidsGuard(pkg)) return
+        if (!prefs.redirectEnabled) return
         // Safe mode: Froyer has been crashing, so the TV's own home screen stays.
         if (CrashGuard(this).safeMode) return
 
@@ -65,6 +68,36 @@ class HomeRedirectService : AccessibilityService() {
             // Never let a failed launch take the TV's home screen down with it.
         }
     }
+
+    /**
+     * Kids profile: an app the parent didn't allow (or any app once time is up) is sent back to
+     * Froyer. System screens such as the keyboard and screensaver are left alone.
+     */
+    private fun kidsGuard(pkg: String): Boolean {
+        val p = Profiles.fromJson(prefs.profiles).firstOrNull { it.id == prefs.profileId } ?: return false
+        if (!p.kids || CrashGuard(this).safeMode) return false
+        if (!prefs.kidsLocked && pkg in p.apps) return false
+        if (pkg in systemPackages || "dream" in pkg || pkg.endsWith(".backdrop") || pkg in keyboards()) return false
+        if (homes.any { it.pkg == pkg }) return false
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastRedirect < 1_500) return true
+        lastRedirect = now
+        try {
+            startActivity(Intent(this, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+        } catch (_: Exception) {
+        }
+        return true
+    }
+
+    private val systemPackages = setOf(
+        "android", "com.android.systemui", "com.android.permissioncontroller", "com.google.android.permissioncontroller",
+    )
+
+    private fun keyboards(): Set<String> = runCatching {
+        (getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager)
+            .enabledInputMethodList.map { it.packageName }.toSet()
+    }.getOrDefault(emptySet())
 
     override fun onInterrupt() = Unit
 

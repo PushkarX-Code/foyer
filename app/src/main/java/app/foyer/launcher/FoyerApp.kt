@@ -63,6 +63,7 @@ class FoyerApp : Application() {
         tmdb = Tmdb(BuildConfig.TMDB_TOKEN, http, cacheDir.resolve("tmdb.json"))
         applyProfile(DeviceProfile.detect(this, prefs.tierOverride).copy(dataSaver = prefs.dataSaver))
         SleepTimer.init(this, prefs)
+        app.foyer.launcher.system.KidsClock.init(this, prefs)
         watchScreenOn()
     }
 

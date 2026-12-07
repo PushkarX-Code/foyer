@@ -522,4 +522,52 @@ class ScreenshotTest {
             }
         }
     }
+
+    private val family by lazy {
+        listOf(
+            app.foyer.launcher.data.Profile("main", "Pushkar", 0),
+            app.foyer.launcher.data.Profile("p1", "Riya", 1),
+            app.foyer.launcher.data.Profile("p2", "Aarav", 4, kids = true, apps = setOf("youtube", "netflix"), limitMinutes = 90, bedtime = 21 * 60),
+        )
+    }
+
+    @Test fun profilePicker() = paparazzi.snapshot {
+        Frame { app.foyer.launcher.ui.ProfilePicker(family, family[0], false, {}, {}, {}) }
+    }
+
+    @Test fun profilePickerEdit() = paparazzi.snapshot {
+        Frame { app.foyer.launcher.ui.ProfilePicker(family, family[0], true, {}, {}, {}) }
+    }
+
+    @Test fun profileEditorKids() = paparazzi.snapshot {
+        Frame { app.foyer.launcher.ui.ProfileEditor(family[2], false, apps, {}, {}, {}) }
+    }
+
+    @Test fun pinPad() = paparazzi.snapshot {
+        Frame { app.foyer.launcher.ui.PinPad(create = false, onSubmit = { false }, onCancel = {}) }
+    }
+
+    @Test fun timesUp() = paparazzi.snapshot {
+        Frame { app.foyer.launcher.ui.TimesUpScreen(family[2], app.foyer.launcher.data.KidsLock.LIMIT, {}, {}) }
+    }
+
+    @Test fun kidsHome() = paparazzi.snapshot {
+        val (_, rows) = movies
+        Frame {
+            app.foyer.launcher.ui.KidsHome(family[2], apps.take(3), rows.take(2).map { app.foyer.launcher.data.Row(if (it === rows[0]) "Cartoons" else "Animated films", it.items) },
+                45, profile(Tier.LITE), ImageLoader.Builder(paparazzi.context).build(), {}, {}, {})
+        }
+    }
+
+    @Test fun setupProfiles() = paparazzi.snapshot {
+        Frame { app.foyer.launcher.ui.OnboardingContent(SetupModel(HomeMode.NONE, false, false, null), {}, {}, {}, startStep = 1, profiles = family) }
+    }
+
+    @Test fun appsWithAvatar() = paparazzi.snapshot {
+        Frame {
+            androidx.compose.runtime.CompositionLocalProvider(app.foyer.launcher.ui.LocalProfileChip provides app.foyer.launcher.ui.ProfileChip(family[0]) {}) {
+                AppsContent(apps, profile(Tier.LITE), {}, {}, {})
+            }
+        }
+    }
 }

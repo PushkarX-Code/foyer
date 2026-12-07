@@ -182,6 +182,10 @@ fun TopBar(current: Screen, onNavigate: (Screen) -> Unit, onSearch: () -> Unit, 
                 Clock()
             }
         }
+        LocalProfileChip.current?.let { chip ->
+            Spacer(Modifier.width(10.dp))
+            ProfileChipButton(chip)
+        }
     }
 }
 

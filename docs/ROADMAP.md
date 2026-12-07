@@ -110,8 +110,9 @@ Netflix or Prime. The TV's own versions of these keep working alongside Froyer.
 5. **Watching** (done): exact-title opening, only services you have,
    on-device recommendations, Live tab with your own playlists. Programme
    guide still to come.
-6. **Family and reach** (about 6 days): Froyer profiles, kids profile with PIN,
-   time limit and bedtime, backup and restore, Hindi, accessibility pass.
+6. **Family and reach**: profiles with "Who's watching?" on every wake, Kids
+   profiles with their own home, allowed apps, parent PIN, daily limit and
+   bedtime (done). Backup and restore, Hindi, accessibility pass still to come.
 7. **Extras**: rename apps and icons, test patterns, engineering menus, remote
    button remapping.
 
