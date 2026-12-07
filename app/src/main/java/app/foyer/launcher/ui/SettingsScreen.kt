@@ -706,5 +706,5 @@ private fun AboutSection(m: SettingsModel) {
     if (showReport) ReportPanel(m.report, m.reportUrl, Modifier.padding(start = 4.dp, top = 10.dp, bottom = 10.dp))
     Spacer(Modifier.height(10.dp))
     Status("Film and series data from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.")
-    Status("Open-source: Jetpack Compose, Coil, OkHttp, dadb, ZXing, Media3, Fluent System Icons (MIT), DiceBear Thumbs (CC0), Inter (OFL).")
+    Status("Open-source: Jetpack Compose, Coil, OkHttp, dadb, ZXing, Media3, Phosphor Icons (MIT), DiceBear Thumbs (CC0), Inter (OFL).")
 }

@@ -4,6 +4,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -103,6 +105,10 @@ private fun Modifier.stage() = this.fillMaxSize().background(Palette.Ink).backgr
     Brush.radialGradient(listOf(Color(0xFF1E2B4D).copy(alpha = 0.55f), Color.Transparent), center = Offset(960f, -120f), radius = 1300f),
 )
 
+/**
+ * "Who's watching?": profiles sit on a gentle arc, the chosen one large in the middle with its
+ * name above. Left and right slide them along the curve, OK picks, Down reaches Edit profiles.
+ */
 @Composable
 fun ProfilePicker(
     profiles: List<Profile>,
@@ -111,22 +117,142 @@ fun ProfilePicker(
     onChoose: (Profile) -> Unit,
     onAdd: () -> Unit,
     onManage: () -> Unit,
-    title: String = "Who's watching?",
-    footer: (@Composable RowScope.() -> Unit)? = null,
 ) {
-    val first = remember { FocusRequester() }
-    LaunchedEffect(managing) { first.requestFocusWhenReady() }
-    Box(Modifier.stage()) {
-        Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(if (managing) "Edit profiles" else title, fontSize = 30.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.8).sp)
-            Spacer(Modifier.height(44.dp))
-            ProfileRow(profiles, current, managing, onChoose, onAdd, first)
-            Spacer(Modifier.height(48.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (footer != null) footer()
-                else CardPill(if (managing) "Done" else "Edit profiles", if (managing) Icons.Check else null, primary = false, onClick = onManage)
+    val canAdd = profiles.size < Profiles.MAX
+    val count = profiles.size + if (canAdd) 1 else 0
+    var sel by remember { mutableIntStateOf(profiles.indexOfFirst { it.id == current.id }.coerceAtLeast(0)) }
+    val pos by androidx.compose.animation.core.animateFloatAsState(
+        sel.toFloat(), androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 320f), label = "arc",
+    )
+    val arcFocus = remember { FocusRequester() }
+    val pillFocus = remember { FocusRequester() }
+    var arcFocused by remember { mutableStateOf(false) }
+    LaunchedEffect(managing) { arcFocus.requestFocusWhenReady() }
+    // [sel] keeps counting past the ends so the arc can loop round smoothly.
+    val index = sel.mod(count)
+    fun wrap(d: Float): Float { var x = d % count; if (x > count / 2f) x -= count; if (x <= -count / 2f) x += count; return x }
+
+    BoxWithConstraints(Modifier.stage()) {
+        val w = maxWidth
+        val h = maxHeight
+        val baseY = h * 0.63f
+        val lift = h * 0.34f
+        // The curve: lowest in the middle, rising towards both edges.
+        fun arcY(x: Dp): Dp { val t = (x - w / 2) / (w / 2); return baseY - lift * (t * t) }
+        fun offsetX(d: Float): Dp {
+            val a = kotlin.math.abs(d)
+            val o = if (a <= 1f) a * 134f else 134f + (a - 1f) * 112f
+            return (if (d < 0) -o else o).dp
+        }
+        fun sizeFor(d: Float): Dp {
+            val a = kotlin.math.abs(d)
+            return when {
+                a <= 1f -> 176f + (104f - 176f) * a
+                else -> (104f + (72f - 104f) * (a - 1f)).coerceAtLeast(56f)
+            }.dp
+        }
+
+        val line = Color.White.copy(alpha = 0.14f)
+        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+            val path = androidx.compose.ui.graphics.Path()
+            val steps = 64
+            for (i in 0..steps) {
+                val x = size.width * i / steps
+                val t = (x - size.width / 2) / (size.width / 2)
+                val y = baseY.toPx() - lift.toPx() * t * t
+                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            }
+            drawPath(path, line, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx()))
+        }
+
+        // Name of the profile in the middle.
+        Column(Modifier.fillMaxWidth().padding(top = h * 0.17f), horizontalAlignment = Alignment.CenterHorizontally) {
+            androidx.compose.animation.Crossfade(Pair(index, managing), label = "name") { (i, m) ->
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    val p = profiles.getOrNull(i)
+                    Text(
+                        when {
+                            m && p != null -> "Edit ${p.name}"
+                            p != null -> p.name
+                            else -> "Add profile"
+                        },
+                        fontSize = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.2).sp,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Box(Modifier.height(20.dp)) { if (p?.kids == true) KidsBadge() }
+                }
             }
         }
+
+        // Avatars along the curve, nearest drawn on top.
+        Box(
+            Modifier.fillMaxSize()
+                .focusRequester(arcFocus)
+                .onFocusChanged { arcFocused = it.isFocused }
+                .focusable()
+                .onPreviewKeyEvent { e ->
+                    if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    when (e.key) {
+                        Key.DirectionLeft -> { if (count > 1) sel--; true }
+                        Key.DirectionRight -> { if (count > 1) sel++; true }
+                        Key.DirectionDown -> { pillFocus.requestFocus(); true }
+                        Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
+                            val p = profiles.getOrNull(index)
+                            if (p != null) onChoose(p) else onAdd()
+                            true
+                        }
+                        else -> false
+                    }
+                },
+        ) {
+            (0 until count).sortedByDescending { kotlin.math.abs(wrap(it - pos)) }.forEach { i ->
+                val d = wrap(i - pos)
+                if (kotlin.math.abs(d) > 3.2f) return@forEach
+                val size = sizeFor(d)
+                val x = w / 2 + offsetX(d)
+                val y = arcY(x)
+                val alpha = (3.2f - kotlin.math.abs(d)).coerceIn(0f, 1f) * (if (kotlin.math.abs(d) > 0.5f) 0.85f else 1f)
+                val centre = kotlin.math.abs(d) < 0.5f
+                Box(
+                    Modifier.offset(x - size / 2, y - size / 2).size(size)
+                        .graphicsLayer { this.alpha = alpha },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val p = profiles.getOrNull(i)
+                    if (centre && arcFocused) {
+                        val c = p?.let { Color(Profiles.colours[it.colour.mod(Profiles.colours.size)].first) } ?: Color(0xFF8B5CFF)
+                        Box(Modifier.requiredSize(size * 1.7f).background(Brush.radialGradient(listOf(c.copy(alpha = 0.4f), Color.Transparent))))
+                    }
+                    if (p != null) Avatar(p, size) else AddCircle(size)
+                    if (centre && arcFocused) Box(Modifier.fillMaxSize().border(3.dp, Color.White, CircleShape))
+                    if (p != null && (managing || (p.id == current.id && profiles.size > 1))) {
+                        val badge = size * 0.22f
+                        Box(
+                            Modifier.align(Alignment.Center).offset(size * 0.36f, size * 0.36f).size(badge)
+                                .background(Color.White, CircleShape).border(size * 0.02f + 1.dp, Palette.Ink, CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(if (managing) Icons.SettingsFilled else Icons.Check, null, Modifier.size(badge * 0.5f), tint = Color(0xFF111111))
+                        }
+                    }
+                }
+            }
+        }
+
+        CardPill(
+            if (managing) "Done" else "Edit profiles", if (managing) Icons.Check else Icons.Settings, primary = false, onClick = onManage,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = h * 0.06f).focusRequester(pillFocus)
+                .onPreviewKeyEvent { e ->
+                    if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionUp) { arcFocus.requestFocus(); true } else false
+                },
+        )
+    }
+}
+
+@Composable
+private fun AddCircle(size: Dp) {
+    Box(Modifier.size(size).background(Color(0xFF3A2470), CircleShape), contentAlignment = Alignment.Center) {
+        Icon(Icons.Plus, "Add profile", Modifier.size(size * 0.3f), tint = Color.White)
     }
 }
 

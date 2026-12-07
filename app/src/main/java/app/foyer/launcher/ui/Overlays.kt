@@ -189,7 +189,7 @@ private fun InputChip(label: String, onClick: () -> Unit, modifier: Modifier) {
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
     ) {
         Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Input, contentDescription = null, modifier = Modifier.size(15.dp))
+            StateIcon(Icons.Input, contentDescription = null, modifier = Modifier.size(15.dp))
             Spacer(Modifier.width(12.dp))
             Text(label, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Icon(Icons.Chevron, contentDescription = null, modifier = Modifier.size(12.dp), tint = LocalContentColor.current.copy(alpha = 0.45f))
@@ -227,7 +227,7 @@ private fun QuickTile(t: Tile, modifier: Modifier) {
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.04f),
     ) {
         Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.SpaceBetween) {
-            Icon(t.icon, contentDescription = null, modifier = Modifier.size(15.dp))
+            StateIcon(t.icon, contentDescription = null, modifier = Modifier.size(15.dp))
             Column {
                 Text(t.title, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
                 Text(t.value, fontSize = 9.5.sp, color = LocalContentColor.current.copy(alpha = 0.65f), maxLines = 1, overflow = TextOverflow.Ellipsis)
