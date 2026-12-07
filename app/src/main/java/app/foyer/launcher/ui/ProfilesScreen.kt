@@ -15,6 +15,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -65,11 +66,18 @@ fun Avatar(face: Int, colour: Int, size: Dp, modifier: Modifier = Modifier) {
         return
     }
     val (a, b, base) = Profiles.colours[colour.mod(Profiles.colours.size)].let { (x, y, z) -> Triple(Color(x), Color(y), Color(z)) }
+    // Masked with an anti-aliased circle (not a clip) so the edge stays smooth on any TV.
     Box(
-        modifier.size(size).clip(CircleShape).background(base).drawBehind {
-            drawCircle(Brush.radialGradient(listOf(a, Color.Transparent), center = Offset(this.size.width * 0.2f, this.size.height * 0.15f), radius = this.size.width * 0.95f))
-            drawCircle(Brush.radialGradient(listOf(b.copy(alpha = 0.9f), Color.Transparent), center = Offset(this.size.width * 0.9f, this.size.height * 0.95f), radius = this.size.width * 0.8f))
-        },
+        modifier.size(size)
+            .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+            .drawWithContent {
+                val r = this.size.minDimension / 2
+                drawCircle(base, r)
+                drawCircle(Brush.radialGradient(listOf(a, Color.Transparent), center = Offset(this.size.width * 0.2f, this.size.height * 0.15f), radius = this.size.width * 0.95f), r)
+                drawCircle(Brush.radialGradient(listOf(b.copy(alpha = 0.9f), Color.Transparent), center = Offset(this.size.width * 0.9f, this.size.height * 0.95f), radius = this.size.width * 0.8f), r)
+                drawContent()
+                drawCircle(Color.Black, r, blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+            },
     ) {
         androidx.compose.foundation.Image(
             androidx.compose.ui.res.painterResource(faceArt[face.mod(faceArt.size)]), null,
@@ -120,16 +128,27 @@ fun ProfilePicker(
 ) {
     val first = remember { FocusRequester() }
     LaunchedEffect(managing) { first.requestFocusWhenReady() }
-    Box(Modifier.fillMaxSize().drawBehind { waves() }) {
+    val start = profiles.indexOfFirst { it.id == current.id }.coerceAtLeast(0)
+    var focusedIdx by remember { mutableIntStateOf(start) }
+    // Ten seconds to choose: any button restarts the clock; then the focused profile opens.
+    var touched by remember { mutableIntStateOf(0) }
+    val clock = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(touched, managing) {
+        clock.snapTo(0f)
+        if (managing) return@LaunchedEffect
+        clock.animateTo(1f, androidx.compose.animation.core.tween(10_000, easing = androidx.compose.animation.core.LinearEasing))
+        onChoose(profiles.getOrNull(focusedIdx) ?: current)
+    }
+    Box(Modifier.fillMaxSize().drawBehind { waves() }.onPreviewKeyEvent { if (it.type == KeyEventType.KeyDown) touched++; false }) {
         Column(Modifier.align(Alignment.Center).padding(bottom = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(if (managing) "Edit profiles" else "Who's watching?", fontSize = 30.sp, fontWeight = FontWeight.Light, letterSpacing = (-0.4).sp)
             Spacer(Modifier.height(48.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.Top) {
-                val start = profiles.indexOfFirst { it.id == current.id }.coerceAtLeast(0)
                 profiles.forEachIndexed { i, p ->
-                    PickTile(p.name, if (managing) "Edit" else null, p.kids, tintOf(p), { onChoose(p) }, if (i == start) Modifier.focusRequester(first) else Modifier) { Avatar(p, it) }
+                    PickTile(p.name, if (managing) "Edit" else null, p.kids, tintOf(p), { clock.value }, { focusedIdx = i }, { onChoose(p) },
+                        if (i == start) Modifier.focusRequester(first) else Modifier) { Avatar(p, it) }
                 }
-                if (profiles.size < Profiles.MAX) PickTile("Add", null, false, Color(0xFF8B5CFF), onAdd) { AddCircle(it) }
+                if (profiles.size < Profiles.MAX) PickTile("Add", null, false, Color(0xFF8B5CFF), { 0f }, { focusedIdx = profiles.size }, onAdd) { AddCircle(it) }
             }
         }
         CardPill(
@@ -141,6 +160,53 @@ fun ProfilePicker(
 
 private fun tintOf(p: Profile): Color =
     if (p.face == Profiles.KIDS_FACE) Color(0xFFFF4FA3) else Color(Profiles.colours[p.colour.mod(Profiles.colours.size)].first)
+
+/**
+ * One avatar on "Who's watching?". When focused it grows with a fine ring hugging it; the ring
+ * fills in as the ten-second clock runs.
+ */
+@Composable
+private fun PickTile(
+    name: String, action: String?, kids: Boolean, tint: Color, progress: () -> Float, onFocus: () -> Unit, onClick: () -> Unit,
+    modifier: Modifier = Modifier, art: @Composable (Dp) -> Unit,
+) {
+    var focused by remember { mutableStateOf(false) }
+    val glow by animateFloatAsState(if (focused) 1f else 0f, label = "glow")
+    val grow by animateFloatAsState(if (focused) 1.14f else 1f, label = "grow")
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(150.dp)) {
+        Box(Modifier.size(150.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.requiredSize(230.dp).graphicsLayer { alpha = glow }.background(Brush.radialGradient(listOf(tint.copy(alpha = 0.45f), Color.Transparent))))
+            Box(Modifier.size(122.dp).graphicsLayer { scaleX = grow; scaleY = grow }, contentAlignment = Alignment.Center) {
+                if (focused) androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                    val stroke = 2.dp.toPx()
+                    val r = size.minDimension / 2 - stroke / 2
+                    drawCircle(Color.White.copy(alpha = 0.3f), r, style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
+                    drawArc(
+                        Color.White, -90f, 360f * progress(), false,
+                        topLeft = Offset(center.x - r, center.y - r), size = androidx.compose.ui.geometry.Size(r * 2, r * 2),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round),
+                    )
+                }
+                Surface(
+                    onClick = onClick,
+                    modifier = modifier.size(112.dp).onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocus() },
+                    shape = ClickableSurfaceDefaults.shape(CircleShape),
+                    colors = ClickableSurfaceDefaults.colors(containerColor = Color.Transparent, focusedContainerColor = Color.Transparent),
+                    scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
+                ) { art(112.dp) }
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(name, fontSize = if (focused) 16.sp else 14.sp, fontWeight = if (focused) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (focused) Color.White else Color.White.copy(alpha = 0.6f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Box(Modifier.height(24.dp), contentAlignment = Alignment.Center) {
+            when {
+                action != null && focused -> Text(action, fontSize = 11.sp, color = Color.White.copy(alpha = 0.6f))
+                kids -> KidsBadge()
+            }
+        }
+    }
+}
 
 /** Deep blue with slow ribbons of light, drawn once. */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.waves() {

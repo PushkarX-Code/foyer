@@ -49,9 +49,5 @@ class ProfilesTest {
         val kids = Profiles.defaultKids { it == "com.google.android.youtube.tvkids" }
         assertEquals(setOf("com.google.android.youtube.tvkids"), kids.apps)
         assertEquals(Profiles.KIDS_FACE, kids.face)
-        val me = Profiles.default()
-        assertFalse(Profiles.asksOnWake(listOf(me, kids), me))
-        assertEquals(true, Profiles.asksOnWake(listOf(me, kids), kids))
-        assertEquals(true, Profiles.asksOnWake(listOf(me, Profile("p1", "Riya"), kids), me))
     }
 }

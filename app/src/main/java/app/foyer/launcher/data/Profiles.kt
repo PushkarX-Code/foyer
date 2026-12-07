@@ -60,8 +60,6 @@ object Profiles {
     fun defaultKids(installed: (String) -> Boolean) =
         Profile("kids", "Kids", colour = 1, face = KIDS_FACE, kids = true, apps = kidApps.filter(installed).toSet())
 
-    /** "Who's watching?" appears on start and wake only when there's a choice to make. */
-    fun asksOnWake(list: List<Profile>, current: Profile) = list.count { !it.kids } >= 2 || current.kids
 
     fun fromJson(text: String?): List<Profile> {
         val arr = runCatching { JSONArray(text ?: "[]") }.getOrDefault(JSONArray())

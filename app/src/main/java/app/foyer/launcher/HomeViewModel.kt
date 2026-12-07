@@ -979,7 +979,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         private set
     val isKids: Boolean get() = current.kids
     /** "Who's watching?" is showing. When [pickerForced] (start-up, wake), Back can't close it. */
-    var pickerOpen by mutableStateOf(foyer.prefs.onboarded && Profiles.asksOnWake(profiles, current))
+    var pickerOpen by mutableStateOf(foyer.prefs.onboarded)
         private set
     var pickerForced by mutableStateOf(pickerOpen)
         private set
@@ -1011,7 +1011,6 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun openPicker(forced: Boolean = false) {
-        if (forced && !Profiles.asksOnWake(profiles, current)) return
         pickerOpen = true
         pickerForced = forced
     }
