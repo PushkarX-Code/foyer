@@ -106,9 +106,8 @@ private fun Modifier.stage() = this.fillMaxSize().background(Palette.Ink).backgr
 )
 
 /**
- * "Who's watching?": profiles stand along a softly lit curve, like a stage. The chosen one is
- * large in the middle, the room takes on its colour, and its name sits under the light.
- * Left and right move along the curve (it loops), OK picks, Down reaches Edit profiles.
+ * "Who's watching?": one centred row of round avatars on a deep blue field with flowing light,
+ * the focused one larger with a white ring. Every name stays visible underneath.
  */
 @Composable
 fun ProfilePicker(
@@ -119,144 +118,80 @@ fun ProfilePicker(
     onAdd: () -> Unit,
     onManage: () -> Unit,
 ) {
-    val canAdd = profiles.size < Profiles.MAX
-    val count = profiles.size + if (canAdd) 1 else 0
-    var sel by remember { mutableIntStateOf(profiles.indexOfFirst { it.id == current.id }.coerceAtLeast(0)) }
-    val index = sel.mod(count)
-    fun wrap(d: Float): Float { var x = d % count; if (x > count / 2f) x -= count; if (x <= -count / 2f) x += count; return x }
-    val pos by androidx.compose.animation.core.animateFloatAsState(
-        sel.toFloat(), androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 260f), label = "arc",
-    )
-    val arcFocus = remember { FocusRequester() }
-    val pillFocus = remember { FocusRequester() }
-    var arcFocused by remember { mutableStateOf(false) }
-    LaunchedEffect(managing) { arcFocus.requestFocusWhenReady() }
-
-    val chosen = profiles.getOrNull(index)
-    val (ca, cb) = chosen?.let { p ->
-        if (p.face == Profiles.KIDS_FACE) Color(0xFFFF4FA3) to Color(0xFF3A7BFF)
-        else Profiles.colours[p.colour.mod(Profiles.colours.size)].let { Color(it.first) to Color(it.second) }
-    } ?: (Color(0xFF8B5CFF) to Color(0xFF3A2470))
-    val glowA by androidx.compose.animation.animateColorAsState(ca, androidx.compose.animation.core.tween(500), label = "a")
-    val glowB by androidx.compose.animation.animateColorAsState(cb, androidx.compose.animation.core.tween(500), label = "b")
-
-    BoxWithConstraints(Modifier.fillMaxSize().background(Palette.Ink)) {
-        val w = maxWidth
-        val h = maxHeight
-        val rimLow = h * 0.70f
-        val lift = h * 0.30f
-        fun rimY(x: Dp): Dp { val t = (x - w / 2) / (w / 2); return rimLow - lift * (t * t) }
-        fun offsetX(d: Float): Dp {
-            val a = kotlin.math.abs(d)
-            val o = when {
-                a <= 1f -> a * 182f
-                a <= 2f -> 182f + (a - 1f) * 128f
-                else -> 310f + (a - 2f) * 104f
-            }
-            return (if (d < 0) -o else o).dp
-        }
-        fun sizeFor(d: Float): Dp {
-            val a = kotlin.math.abs(d)
-            return (if (a <= 1f) 148f + (92f - 148f) * a else (92f + (68f - 92f) * (a - 1f)).coerceAtLeast(56f)).dp
-        }
-
-        // The room takes on the chosen profile's colours.
-        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-            drawRect(Brush.radialGradient(listOf(glowA.copy(alpha = 0.30f), Color.Transparent), center = Offset(size.width / 2, size.height * 0.42f), radius = size.width * 0.55f))
-            drawRect(Brush.radialGradient(listOf(glowB.copy(alpha = 0.16f), Color.Transparent), center = Offset(size.width * 0.5f, size.height * 1.05f), radius = size.width * 0.5f))
-            // Stage: the curve, lit brightest in the middle and fading out at both ends.
-            val rim = androidx.compose.ui.graphics.Path()
-            val floor = androidx.compose.ui.graphics.Path()
-            val steps = 80
-            for (i in 0..steps) {
-                val x = size.width * i / steps
-                val t = (x - size.width / 2) / (size.width / 2)
-                val y = rimLow.toPx() - lift.toPx() * t * t
-                if (i == 0) { rim.moveTo(x, y); floor.moveTo(x, y) } else { rim.lineTo(x, y); floor.lineTo(x, y) }
-            }
-            floor.lineTo(size.width, size.height); floor.lineTo(0f, size.height); floor.close()
-            drawPath(floor, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.035f), Color.Transparent), startY = rimLow.toPx() - lift.toPx(), endY = size.height))
-            val light = Brush.horizontalGradient(listOf(Color.Transparent, glowA.copy(alpha = 0.5f), Color.White.copy(alpha = 0.9f), glowA.copy(alpha = 0.5f), Color.Transparent))
-            drawPath(rim, light, alpha = 0.09f, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 10.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
-            drawPath(rim, light, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx()))
-        }
-
-        Text(
-            if (managing) "Edit profiles" else "Who's watching?",
-            Modifier.align(Alignment.TopCenter).padding(top = h * 0.11f),
-            fontSize = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.8).sp,
-        )
-
-        Box(
-            Modifier.fillMaxSize()
-                .focusRequester(arcFocus)
-                .onFocusChanged { arcFocused = it.isFocused }
-                .focusable()
-                .onPreviewKeyEvent { e ->
-                    if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                    when (e.key) {
-                        Key.DirectionLeft -> { if (count > 1) sel--; true }
-                        Key.DirectionRight -> { if (count > 1) sel++; true }
-                        Key.DirectionDown -> { pillFocus.requestFocus(); true }
-                        Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
-                            val p = profiles.getOrNull(index)
-                            if (p != null) onChoose(p) else onAdd()
-                            true
-                        }
-                        else -> false
-                    }
-                },
-        ) {
-            (0 until count).sortedByDescending { kotlin.math.abs(wrap(it - pos)) }.forEach { i ->
-                val d = wrap(i - pos)
-                val a = kotlin.math.abs(d)
-                if (a > 3.2f) return@forEach
-                val size = sizeFor(d)
-                val x = w / 2 + offsetX(d)
-                // Each avatar stands just above the curve.
-                val y = rimY(x) - 16.dp - size / 2
-                val fade = (3.2f - a).coerceIn(0f, 1f)
-                val dim = (a.coerceAtMost(1f) * 0.42f)
-                Box(
-                    Modifier.offset(x - size / 2, y - size / 2).size(size).graphicsLayer { alpha = fade },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    val p = profiles.getOrNull(i)
-                    if (a < 0.5f) {
-                        Box(Modifier.requiredSize(size * 1.9f).background(Brush.radialGradient(listOf(glowA.copy(alpha = 0.35f), Color.Transparent))))
-                        // A ring with a small gap around the chosen avatar, brighter when the row has focus.
-                        Box(Modifier.requiredSize(size + 16.dp).border(2.5.dp, Color.White.copy(alpha = if (arcFocused) 1f else 0.35f), CircleShape))
-                    }
-                    if (p != null) Avatar(p, size) else AddCircle(size)
-                    if (dim > 0f) Box(Modifier.fillMaxSize().background(Palette.Ink.copy(alpha = dim), CircleShape))
-                    if (managing && p != null) {
-                        val badge = size * 0.24f
-                        Box(
-                            Modifier.align(Alignment.Center).offset(size * 0.35f, size * 0.35f).size(badge)
-                                .background(Color.White, CircleShape).border(2.dp, Palette.Ink, CircleShape),
-                            contentAlignment = Alignment.Center,
-                        ) { Icon(Icons.SettingsFilled, null, Modifier.size(badge * 0.55f), tint = Color(0xFF111111)) }
-                    }
+    val first = remember { FocusRequester() }
+    LaunchedEffect(managing) { first.requestFocusWhenReady() }
+    Box(Modifier.fillMaxSize().drawBehind { waves() }) {
+        Column(Modifier.align(Alignment.Center).padding(bottom = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(if (managing) "Edit profiles" else "Who's watching?", fontSize = 30.sp, fontWeight = FontWeight.Light, letterSpacing = (-0.4).sp)
+            Spacer(Modifier.height(48.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.Top) {
+                val start = profiles.indexOfFirst { it.id == current.id }.coerceAtLeast(0)
+                profiles.forEachIndexed { i, p ->
+                    PickTile(p.name, if (managing) "Edit" else null, p.kids, { onChoose(p) }, if (i == start) Modifier.focusRequester(first) else Modifier) { Avatar(p, it) }
                 }
+                if (profiles.size < Profiles.MAX) PickTile("Add", null, false, onAdd) { AddCircle(it) }
             }
         }
-
-        // Name under the light.
-        androidx.compose.animation.Crossfade(index, Modifier.align(Alignment.TopCenter).padding(top = rimLow + 18.dp), label = "name") { i ->
-            val p = profiles.getOrNull(i)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(p?.name ?: "Add profile", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.4).sp)
-                if (p?.kids == true) { Spacer(Modifier.width(10.dp)); KidsBadge() }
-            }
-        }
-
         CardPill(
             if (managing) "Done" else "Edit profiles", if (managing) Icons.Check else Icons.Settings, primary = false, onClick = onManage,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = h * 0.07f).focusRequester(pillFocus)
-                .onPreviewKeyEvent { e ->
-                    if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionUp) { arcFocus.requestFocus(); true } else false
-                },
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 40.dp),
         )
+    }
+}
+
+/** Deep blue with slow ribbons of light, drawn once. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.waves() {
+    drawRect(Brush.verticalGradient(listOf(Color(0xFF0B2A6B), Color(0xFF061340), Color(0xFF030716))))
+    drawRect(Brush.radialGradient(listOf(Color(0xFF2E6BFF).copy(alpha = 0.35f), Color.Transparent), center = Offset(size.width * 0.5f, size.height * 0.05f), radius = size.width * 0.6f))
+    val w = size.width
+    val h = size.height
+    fun ribbon(y0: Float, amp: Float, phase: Float, alpha: Float, width: Float) {
+        val path = androidx.compose.ui.graphics.Path()
+        val steps = 60
+        for (i in 0..steps) {
+            val x = w * i / steps
+            val y = y0 + amp * kotlin.math.sin((i.toFloat() / steps) * 2f * Math.PI.toFloat() * 0.9f + phase) +
+                amp * 0.4f * kotlin.math.sin((i.toFloat() / steps) * 5f + phase * 1.7f)
+            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        drawPath(path, Brush.horizontalGradient(listOf(Color.Transparent, Color(0xFF8FB8FF).copy(alpha = alpha), Color(0xFFCFE0FF).copy(alpha = alpha * 1.3f), Color.Transparent)),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = width))
+    }
+    // A soft band and a few fine threads, like light through water.
+    ribbon(h * 0.86f, h * 0.05f, 0.3f, 0.05f, h * 0.10f)
+    for (k in 0 until 7) ribbon(h * (0.83f + k * 0.010f), h * (0.05f + k * 0.006f), 0.3f + k * 0.18f, 0.10f + (k % 3) * 0.04f, 1.2f + (k % 2))
+}
+
+@Composable
+private fun PickTile(name: String, action: String?, kids: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, art: @Composable (Dp) -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val glow by animateFloatAsState(if (focused) 1f else 0f, label = "glow")
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(150.dp)) {
+        Box(Modifier.size(150.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(150.dp).graphicsLayer { alpha = glow }.background(Brush.radialGradient(listOf(Color(0xFF9CC2FF).copy(alpha = 0.35f), Color.Transparent))))
+            // White ring just outside the enlarged avatar.
+            if (focused) Box(Modifier.size(142.dp).border(3.dp, Color.White, CircleShape))
+            Surface(
+                onClick = onClick,
+                modifier = modifier.size(112.dp).onFocusChanged { focused = it.isFocused },
+                shape = ClickableSurfaceDefaults.shape(CircleShape),
+                colors = ClickableSurfaceDefaults.colors(containerColor = Color.Transparent, focusedContainerColor = Color.Transparent),
+                scale = ClickableSurfaceDefaults.scale(focusedScale = 1.18f),
+                border = ClickableSurfaceDefaults.border(
+                    border = androidx.tv.material3.Border(BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)), shape = CircleShape),
+                    focusedBorder = androidx.tv.material3.Border(BorderStroke(0.dp, Color.Transparent), shape = CircleShape),
+                ),
+            ) { art(112.dp) }
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(name, fontSize = if (focused) 16.sp else 14.sp, fontWeight = if (focused) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (focused) Color.White else Color.White.copy(alpha = 0.6f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Box(Modifier.height(24.dp), contentAlignment = Alignment.Center) {
+            when {
+                action != null && focused -> Text(action, fontSize = 11.sp, color = Color.White.copy(alpha = 0.6f))
+                kids -> KidsBadge()
+            }
+        }
     }
 }
 
