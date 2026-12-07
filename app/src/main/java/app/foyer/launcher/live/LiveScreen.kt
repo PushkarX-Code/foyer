@@ -37,6 +37,7 @@ import app.foyer.launcher.ui.AllTabs
 import app.foyer.launcher.ui.Palette
 import app.foyer.launcher.ui.RowTitle
 import app.foyer.launcher.ui.TopBar
+import app.foyer.launcher.ui.bouncyFocus
 import app.foyer.launcher.ui.requestFocusWhenReady
 import coil3.ImageLoader
 import coil3.compose.AsyncImage
@@ -83,10 +84,10 @@ private fun ChannelTile(c: Channel, profile: DeviceProfile, loader: ImageLoader?
     val shape = RoundedCornerShape(12.dp)
     Surface(
         onClick = onClick,
-        modifier = modifier.size(width = 160.dp, height = 90.dp),
+        modifier = modifier.bouncyFocus(profile.focusScale).size(width = 160.dp, height = 90.dp),
         shape = ClickableSurfaceDefaults.shape(shape),
         colors = ClickableSurfaceDefaults.colors(containerColor = Color(0xFF1A1C22), focusedContainerColor = Color(0xFF262A33)),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = profile.focusScale),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
         border = ClickableSurfaceDefaults.border(
             focusedBorder = androidx.tv.material3.Border(androidx.compose.foundation.BorderStroke(2.dp, Color.White), shape = shape),
         ),

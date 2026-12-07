@@ -247,7 +247,7 @@ fun CardPill(label: String, icon: ImageVector?, primary: Boolean, onClick: () ->
     Surface(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.height(34.dp),
+        modifier = modifier.bouncyFocus(1.05f).height(34.dp),
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(50)),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = Color.White.copy(alpha = if (primary) 0.2f else 0.1f),
@@ -257,7 +257,7 @@ fun CardPill(label: String, icon: ImageVector?, primary: Boolean, onClick: () ->
             disabledContainerColor = Color.White.copy(alpha = 0.05f),
             disabledContentColor = Color.White.copy(alpha = 0.35f),
         ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.05f),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
     ) {
         Row(
             Modifier.fillMaxHeight().then(if (fill) Modifier.fillMaxWidth() else Modifier).padding(start = if (icon != null) 14.dp else 18.dp, end = 18.dp),

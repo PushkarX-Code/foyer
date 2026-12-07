@@ -215,7 +215,7 @@ private fun TileGrid(tiles: List<Tile>, first: FocusRequester?) {
 private fun QuickTile(t: Tile, modifier: Modifier) {
     Surface(
         onClick = t.onClick,
-        modifier = modifier.height(64.dp),
+        modifier = modifier.bouncyFocus(1.04f).height(64.dp),
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(14.dp)),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = if (t.active) Palette.Accent.copy(alpha = 0.2f) else Color.White.copy(alpha = 0.07f),
@@ -223,7 +223,7 @@ private fun QuickTile(t: Tile, modifier: Modifier) {
             focusedContainerColor = Color.White,
             focusedContentColor = Color(0xFF111111),
         ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.04f),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
     ) {
         Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.SpaceBetween) {
             StateIcon(t.icon, contentDescription = null, modifier = Modifier.size(15.dp))

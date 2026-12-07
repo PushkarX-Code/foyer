@@ -501,7 +501,7 @@ private fun WatchButton(action: Watch, modifier: Modifier, onClick: () -> Unit) 
     }
     Surface(
         onClick = onClick,
-        modifier = modifier.height(34.dp),
+        modifier = modifier.bouncyFocus(1.05f).height(34.dp),
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(50)),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = Color.White.copy(alpha = 0.16f),
@@ -509,7 +509,7 @@ private fun WatchButton(action: Watch, modifier: Modifier, onClick: () -> Unit) 
             focusedContainerColor = Color.White,
             focusedContentColor = Color(0xFF0B0B0B),
         ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.05f),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
     ) {
         Row(
             Modifier.fillMaxHeight().padding(start = 16.dp, end = 20.dp),
@@ -536,9 +536,9 @@ internal fun WatchNextRow(items: List<WatchNextItem>, profile: DeviceProfile, lo
                     val ok = item.intent?.let { Apps.start(ctx, it.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } ?: false
                     if (!ok) Apps.launch(ctx, item.pkg)
                 },
-                modifier = Modifier.size(width = 200.dp, height = 112.dp),
+                modifier = Modifier.bouncyFocus(profile.focusScale).size(width = 200.dp, height = 112.dp),
                 shape = ClickableSurfaceDefaults.shape(shape),
-                scale = ClickableSurfaceDefaults.scale(focusedScale = profile.focusScale),
+                scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
                 colors = ClickableSurfaceDefaults.colors(containerColor = Color(0xFF1A1C22), focusedContainerColor = Color(0xFF1A1C22)),
             ) {
                 AsyncImage(item.image, item.title, loader, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)

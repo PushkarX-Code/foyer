@@ -98,11 +98,11 @@ fun ProfileChipButton(chip: ProfileChip) {
     var focused by remember { mutableStateOf(false) }
     Surface(
         onClick = chip.onClick,
-        modifier = Modifier.size(34.dp).onFocusChanged { focused = it.isFocused }
+        modifier = Modifier.bouncyFocus(1.12f).size(34.dp).onFocusChanged { focused = it.isFocused }
             .semantics { contentDescription = Lang.t("Switch profile") + ", " + chip.profile.name },
         shape = ClickableSurfaceDefaults.shape(CircleShape),
         colors = ClickableSurfaceDefaults.colors(containerColor = Color.Transparent, focusedContainerColor = Color.Transparent),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.12f),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
         border = ClickableSurfaceDefaults.border(
             border = androidx.tv.material3.Border(BorderStroke(1.dp, Palette.Stroke), shape = CircleShape),
             focusedBorder = androidx.tv.material3.Border(BorderStroke(2.dp, Color.White), shape = CircleShape),
@@ -197,7 +197,7 @@ private fun PickTile(
     var focused by remember { mutableStateOf(false) }
     val still = Motion.reduced
     val glow by animateFloatAsState(if (focused) 1f else 0f, if (still) androidx.compose.animation.core.snap() else androidx.compose.animation.core.spring(), label = "glow")
-    val grow by animateFloatAsState(if (focused) 1.14f else 1f, if (still) androidx.compose.animation.core.snap() else androidx.compose.animation.core.spring(), label = "grow")
+    val grow by animateFloatAsState(if (focused) 1.14f else 1f, if (still) androidx.compose.animation.core.snap() else androidx.compose.animation.core.spring(dampingRatio = 0.48f, stiffness = 420f), label = "grow")
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(150.dp)) {
         Box(Modifier.size(150.dp), contentAlignment = Alignment.Center) {
             Box(Modifier.requiredSize(230.dp).graphicsLayer { alpha = glow }.background(Brush.radialGradient(listOf(tint.copy(alpha = 0.45f), Color.Transparent))))
@@ -269,10 +269,10 @@ private fun PickTile(name: String, action: String?, kids: Boolean, tint: Color, 
             if (focused) Box(Modifier.size(146.dp).border(2.5.dp, Color.White.copy(alpha = 0.45f), CircleShape))
             Surface(
                 onClick = onClick,
-                modifier = modifier.size(112.dp).onFocusChanged { focused = it.isFocused },
+                modifier = modifier.bouncyFocus(1.18f).size(112.dp).onFocusChanged { focused = it.isFocused },
                 shape = ClickableSurfaceDefaults.shape(CircleShape),
                 colors = ClickableSurfaceDefaults.colors(containerColor = Color.Transparent, focusedContainerColor = Color.Transparent),
-                scale = ClickableSurfaceDefaults.scale(focusedScale = 1.18f),
+                scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
                 border = ClickableSurfaceDefaults.border(
                     border = androidx.tv.material3.Border(BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)), shape = CircleShape),
                     focusedBorder = androidx.tv.material3.Border(BorderStroke(0.dp, Color.Transparent), shape = CircleShape),
@@ -320,10 +320,10 @@ private fun ProfileTile(p: Profile, managing: Boolean, isCurrent: Boolean, onCli
             Box(Modifier.size(170.dp).background(Brush.radialGradient(listOf(c.copy(alpha = 0.35f * glow), Color.Transparent))))
             Surface(
                 onClick = onClick,
-                modifier = modifier.size(120.dp).onFocusChanged { focused = it.isFocused },
+                modifier = modifier.bouncyFocus(1.1f).size(120.dp).onFocusChanged { focused = it.isFocused },
                 shape = ClickableSurfaceDefaults.shape(CircleShape),
                 colors = ClickableSurfaceDefaults.colors(containerColor = Color.Transparent, focusedContainerColor = Color.Transparent),
-                scale = ClickableSurfaceDefaults.scale(focusedScale = 1.1f),
+                scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
                 border = ClickableSurfaceDefaults.border(focusedBorder = androidx.tv.material3.Border(BorderStroke(3.dp, Color.White), shape = CircleShape)),
             ) {
                 Avatar(p, 120.dp)
@@ -363,13 +363,13 @@ private fun AddTile(onClick: () -> Unit) {
         Box(Modifier.size(170.dp), contentAlignment = Alignment.Center) {
             Surface(
                 onClick = onClick,
-                modifier = Modifier.size(120.dp).onFocusChanged { focused = it.isFocused },
+                modifier = Modifier.bouncyFocus(1.1f).size(120.dp).onFocusChanged { focused = it.isFocused },
                 shape = ClickableSurfaceDefaults.shape(CircleShape),
                 colors = ClickableSurfaceDefaults.colors(
                     containerColor = Color(0xFF3A2470), contentColor = Color.White,
                     focusedContainerColor = Color.White, focusedContentColor = Color(0xFF111111),
                 ),
-                scale = ClickableSurfaceDefaults.scale(focusedScale = 1.1f),
+                scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
             ) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Icon(Icons.Plus, "Add profile", Modifier.size(36.dp)) }
             }
@@ -471,10 +471,10 @@ fun ProfileEditor(
 private fun FaceChoice(face: Int, colour: Int, selected: Boolean, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
-        modifier = Modifier.size(48.dp),
+        modifier = Modifier.bouncyFocus(1.15f).size(48.dp),
         shape = ClickableSurfaceDefaults.shape(CircleShape),
         colors = ClickableSurfaceDefaults.colors(containerColor = Color.Transparent, focusedContainerColor = Color.Transparent),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.15f),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
         border = ClickableSurfaceDefaults.border(
             border = androidx.tv.material3.Border(BorderStroke(2.5.dp, if (selected) Color.White else Color.Transparent), shape = CircleShape),
             focusedBorder = androidx.tv.material3.Border(BorderStroke(2.5.dp, Color.White), shape = CircleShape),
@@ -489,10 +489,10 @@ private fun Swatch(index: Int, selected: Boolean, onClick: () -> Unit) {
     val (a, b, base) = Profiles.colours[index].let { (x, y, z) -> Triple(Color(x), Color(y), Color(z)) }
     Surface(
         onClick = onClick,
-        modifier = Modifier.size(34.dp),
+        modifier = Modifier.bouncyFocus(1.18f).size(34.dp),
         shape = ClickableSurfaceDefaults.shape(CircleShape),
         colors = ClickableSurfaceDefaults.colors(containerColor = base, focusedContainerColor = base),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.18f),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
         border = ClickableSurfaceDefaults.border(
             border = androidx.tv.material3.Border(BorderStroke(2.dp, if (selected) Color.White else Color.Transparent), shape = CircleShape),
             focusedBorder = androidx.tv.material3.Border(BorderStroke(2.dp, Color.White), shape = CircleShape),
@@ -587,13 +587,13 @@ fun PinPad(create: Boolean, onSubmit: (String) -> Boolean, onCancel: () -> Unit)
 private fun PadKey(label: String?, icon: androidx.compose.ui.graphics.vector.ImageVector?, description: String, onClick: () -> Unit, modifier: Modifier) {
     Surface(
         onClick = onClick,
-        modifier = modifier.size(54.dp),
+        modifier = modifier.bouncyFocus(1.08f).size(54.dp),
         shape = ClickableSurfaceDefaults.shape(CircleShape),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = Color.White.copy(alpha = if (label != null) 0.1f else 0f), contentColor = Color.White,
             focusedContainerColor = Color.White, focusedContentColor = Color(0xFF111111),
         ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.08f),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             if (label != null) Text(label, fontSize = 20.sp, fontWeight = FontWeight.Medium)
@@ -618,7 +618,7 @@ fun TimesUpScreen(profile: Profile, lock: KidsLock, onMore: () -> Unit, onSwitch
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Avatar(profile, 96.dp)
+            CompositionLocalProvider(LocalPlayful provides true) { Avatar(profile, 96.dp, Modifier.arrive(0, rise = 20f)) }
             Spacer(Modifier.height(26.dp))
             Text(if (bedtime) "Bedtime" else "Time's up", fontSize = 34.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.8).sp)
             Spacer(Modifier.height(8.dp))

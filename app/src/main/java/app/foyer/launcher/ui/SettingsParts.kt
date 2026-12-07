@@ -176,7 +176,7 @@ fun Note(text: String, modifier: Modifier = Modifier) {
 fun ActionButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, primary: Boolean = true) {
     Surface(
         onClick = onClick,
-        modifier = modifier.height(38.dp),
+        modifier = modifier.bouncyFocus(1.05f).height(38.dp),
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(50)),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = if (primary) Color.White.copy(alpha = 0.16f) else Color.Transparent,
@@ -184,7 +184,7 @@ fun ActionButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifi
             focusedContainerColor = Color.White,
             focusedContentColor = Color(0xFF0B0B0B),
         ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.05f),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
     ) {
         Box(Modifier.fillMaxHeight().padding(horizontal = 22.dp), contentAlignment = Alignment.Center) {
             Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
@@ -196,7 +196,7 @@ fun ActionButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifi
 fun NoticeChip(notice: TopNotice) {
     Surface(
         onClick = notice.onClick,
-        modifier = Modifier.height(26.dp),
+        modifier = Modifier.bouncyFocus(1.06f).height(26.dp),
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(50)),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = Palette.Accent.copy(alpha = 0.22f),
@@ -204,7 +204,7 @@ fun NoticeChip(notice: TopNotice) {
             focusedContainerColor = Palette.Accent,
             focusedContentColor = Color(0xFF1A1206),
         ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.06f),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
     ) {
         Row(Modifier.fillMaxHeight().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
             Text(notice.text, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)

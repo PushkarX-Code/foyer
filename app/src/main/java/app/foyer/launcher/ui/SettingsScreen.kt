@@ -630,7 +630,7 @@ private fun CardButton(label: String, icon: ImageVector?, primary: Boolean, onCl
     Surface(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.height(34.dp),
+        modifier = Modifier.bouncyFocus(1.05f).height(34.dp),
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(50)),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = Color.White.copy(alpha = if (primary) 0.24f else 0.12f),
@@ -638,7 +638,7 @@ private fun CardButton(label: String, icon: ImageVector?, primary: Boolean, onCl
             focusedContainerColor = Color.White,
             focusedContentColor = Color(0xFF111111),
         ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.05f),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
     ) {
         Row(Modifier.fillMaxHeight().padding(start = if (icon != null) 14.dp else 18.dp, end = 18.dp), verticalAlignment = Alignment.CenterVertically) {
             if (icon != null) {

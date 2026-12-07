@@ -99,7 +99,7 @@ fun PillButton(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.height(height),
+        modifier = modifier.bouncyFocus(1.05f).height(height),
         shape = ClickableSurfaceDefaults.shape(Pill),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = if (selected) Color.White else Color.Transparent,
@@ -107,7 +107,7 @@ fun PillButton(
             focusedContainerColor = if (selected) Color.White else Palette.GlassFocused,
             focusedContentColor = if (selected) Color(0xFF111111) else Color.White,
         ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.05f),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
     ) {
         Box(Modifier.fillMaxHeight().padding(horizontal = 13.dp), contentAlignment = Alignment.Center) {
             Text(text, fontSize = 12.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium)
@@ -119,7 +119,7 @@ fun PillButton(
 fun RoundIconButton(icon: ImageVector, label: String, onClick: () -> Unit, size: Dp = 28.dp, modifier: Modifier = Modifier) {
     Surface(
         onClick = onClick,
-        modifier = modifier.size(size),
+        modifier = modifier.bouncyFocus(1.1f).size(size),
         shape = ClickableSurfaceDefaults.shape(CircleShape),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = Color.Transparent,
@@ -127,7 +127,7 @@ fun RoundIconButton(icon: ImageVector, label: String, onClick: () -> Unit, size:
             focusedContainerColor = Color.White,
             focusedContentColor = Color(0xFF111111),
         ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.1f),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             StateIcon(icon, contentDescription = label, modifier = Modifier.size(size * 0.5f))
@@ -234,7 +234,7 @@ fun AppTile(
     Surface(
         onClick = onClick,
         onLongClick = onLongClick?.let { { it(bounds) } },
-        modifier = modifier
+        modifier = modifier.bouncyFocus(if (moving) profile.focusScale + 0.04f else profile.focusScale)
             .fillMaxSize()
             .then(if (onLongClick != null) Modifier.onGloballyPositioned { bounds = it.boundsInRoot() } else Modifier)
             .onFocusChanged { focused = it.isFocused }
@@ -242,7 +242,7 @@ fun AppTile(
             .moveKeys(moving, columns, onMove, onDrop),
         shape = ClickableSurfaceDefaults.shape(shape),
         colors = ClickableSurfaceDefaults.colors(containerColor = Color(0xFF1A1C22), focusedContainerColor = Color(0xFF24272F)),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = if (moving) profile.focusScale + 0.04f else profile.focusScale),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
         border = if (moving) ClickableSurfaceDefaults.border(
             border = Border(BorderStroke(2.dp, Palette.Accent), shape = shape),
             focusedBorder = Border(BorderStroke(2.dp, Palette.Accent), shape = shape),
@@ -295,13 +295,13 @@ fun InputTile(label: String, profile: DeviceProfile, onClick: () -> Unit, modifi
     val shape = RoundedCornerShape(10.dp)
     Surface(
         onClick = onClick,
-        modifier = modifier.size(width = 160.dp, height = 90.dp),
+        modifier = modifier.bouncyFocus(profile.focusScale).size(width = 160.dp, height = 90.dp),
         shape = ClickableSurfaceDefaults.shape(shape),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = Color(0xFF1A1C22), contentColor = Color.White,
             focusedContainerColor = Color.White, focusedContentColor = Color(0xFF111111),
         ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = profile.focusScale),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
     ) {
         Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
             Icon(Icons.Input, contentDescription = null, modifier = Modifier.size(22.dp))
@@ -322,12 +322,12 @@ fun TitleCard(
     val shape = RoundedCornerShape(10.dp)
     Surface(
         onClick = onClick,
-        modifier = modifier
+        modifier = modifier.bouncyFocus(profile.focusScale)
             .size(width = 200.dp, height = 112.dp)
             .onFocusGained(onFocus),
         shape = ClickableSurfaceDefaults.shape(shape),
         colors = ClickableSurfaceDefaults.colors(containerColor = Color(0xFF1A1C22), focusedContainerColor = Color(0xFF1A1C22)),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = profile.focusScale),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
         border = focusBorder(shape),
     ) {
         AsyncImage(

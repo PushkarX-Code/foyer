@@ -47,6 +47,7 @@ fun KidsHome(
     val (a, b, _) = Profiles.colours[profile.colour.mod(Profiles.colours.size)].let { (x, y, z) -> Triple(Color(x), Color(y), Color(z)) }
     val first = remember { FocusRequester() }
     LaunchedEffect(apps.isNotEmpty()) { if (apps.isNotEmpty()) first.requestFocusWhenReady() }
+    androidx.compose.runtime.CompositionLocalProvider(LocalPlayful provides true) {
     Box(
         Modifier.fillMaxSize().background(Palette.Ink)
             .background(Brush.radialGradient(listOf(a.copy(alpha = 0.32f), Color.Transparent), center = Offset(220f, -80f), radius = 1000f))
@@ -75,13 +76,15 @@ fun KidsHome(
             if (apps.isEmpty()) {
                 Text("No apps yet. Ask a grown-up to add some.", Modifier.padding(start = 48.dp), fontSize = 14.sp, color = Palette.Dim)
             } else {
-                RowTitle("Apps")
+                Box(Modifier.arrive(120)) { RowTitle("Apps") }
                 LazyRow(
                     contentPadding = PaddingValues(start = 48.dp, end = 48.dp, top = 6.dp, bottom = 30.dp),
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     items(apps, key = { it.pkg }) { app ->
-                        AppTile(app, device, { onLaunchApp(app.pkg) }, if (app.pkg == apps.first().pkg) Modifier.focusRequester(first) else Modifier)
+                        Box(Modifier.arrive(180 + 70 * apps.indexOf(app), rise = 24f)) {
+                            AppTile(app, device, { onLaunchApp(app.pkg) }, if (app.pkg == apps.first().pkg) Modifier.focusRequester(first) else Modifier)
+                        }
                     }
                 }
             }
@@ -96,5 +99,6 @@ fun KidsHome(
             }
             Spacer(Modifier.height(30.dp))
         }
+    }
     }
 }

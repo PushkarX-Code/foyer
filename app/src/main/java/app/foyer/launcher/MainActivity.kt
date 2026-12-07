@@ -153,10 +153,10 @@ class MainActivity : ComponentActivity() {
         if (Motion.reduced) return androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
         val deep = setOf(Screen.SETTINGS, Screen.FILES, Screen.TVINFO, Screen.APPMANAGER, Screen.SEARCH)
         return when {
-            to in deep -> (androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.tween(320)) { it / 8 } + fadeIn(androidx.compose.animation.core.tween(260))) togetherWith fadeOut(androidx.compose.animation.core.tween(140))
-            from in deep -> (fadeIn(androidx.compose.animation.core.tween(260, 60)) + scaleIn(androidx.compose.animation.core.tween(320), 0.985f)) togetherWith
+            to in deep -> (androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.spring(dampingRatio = 0.7f, stiffness = 300f)) { it / 6 } + fadeIn(androidx.compose.animation.core.tween(260))) togetherWith fadeOut(androidx.compose.animation.core.tween(140))
+            from in deep -> (fadeIn(androidx.compose.animation.core.tween(260, 60)) + scaleIn(androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 320f), 0.95f)) togetherWith
                 (androidx.compose.animation.slideOutHorizontally(androidx.compose.animation.core.tween(260)) { it / 8 } + fadeOut(androidx.compose.animation.core.tween(200)))
-            else -> (fadeIn(androidx.compose.animation.core.tween(260, 60)) + scaleIn(androidx.compose.animation.core.tween(320), 0.99f)) togetherWith fadeOut(androidx.compose.animation.core.tween(140))
+            else -> (fadeIn(androidx.compose.animation.core.tween(260, 60)) + scaleIn(androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 320f), 0.96f)) togetherWith fadeOut(androidx.compose.animation.core.tween(140))
         }
     }
 
