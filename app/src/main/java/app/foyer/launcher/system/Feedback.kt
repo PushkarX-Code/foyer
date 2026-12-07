@@ -10,7 +10,7 @@ import android.view.InputDevice
 import android.view.KeyEvent
 import app.foyer.launcher.R
 
-/** Froyer's own interface sounds, made for it (no stock audio). */
+/** Froyer's interface sounds, made for it with ElevenLabs sound effects. */
 enum class Sound(val res: Int, val volume: Float) {
     MOVE(R.raw.sfx_move, 0.45f),
     SELECT(R.raw.sfx_select, 0.6f),
