@@ -113,11 +113,11 @@ fun ProfileChipButton(chip: ProfileChip) {
 /* ---------- Who's watching? ---------- */
 
 private fun Modifier.stage() = this.fillMaxSize().background(Palette.Ink).background(
-    Brush.radialGradient(listOf(Color(0xFF1E2B4D).copy(alpha = 0.55f), Color.Transparent), center = Offset(960f, -120f), radius = 1300f),
+    Brush.radialGradient(listOf(Color(0xFF6E1440).copy(alpha = 0.55f), Color.Transparent), center = Offset(960f, -120f), radius = 1300f),
 )
 
 /**
- * "Who's watching?": one centred row of round avatars on a deep blue field with flowing light,
+ * "Who's watching?": one centred row of round avatars on a deep wine field with flowing light,
  * the focused one larger with a white ring. Every name stays visible underneath.
  */
 @Composable
@@ -234,10 +234,10 @@ private fun PickTile(
     }
 }
 
-/** Deep blue with slow ribbons of light, drawn once. */
+/** Deep wine with slow ribbons of light, in Froyer's brand colours. */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.waves(still: Boolean = false, phase: Float = 0f) {
-    drawRect(Brush.verticalGradient(listOf(Color(0xFF0B2A6B), Color(0xFF061340), Color(0xFF030716))))
-    drawRect(Brush.radialGradient(listOf(Color(0xFF2E6BFF).copy(alpha = 0.35f), Color.Transparent), center = Offset(size.width * 0.5f, size.height * 0.05f), radius = size.width * 0.6f))
+    drawRect(Brush.verticalGradient(listOf(Color(0xFF5A0F33), Color(0xFF2C0719), Color(0xFF0E0409))))
+    drawRect(Brush.radialGradient(listOf(Color(0xFFB8285F).copy(alpha = 0.35f), Color.Transparent), center = Offset(size.width * 0.5f, size.height * 0.05f), radius = size.width * 0.6f))
     val w = size.width
     val h = size.height
     fun ribbon(y0: Float, amp: Float, phase: Float, alpha: Float, width: Float) {
@@ -249,7 +249,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.waves(still: Boolea
                 amp * 0.4f * kotlin.math.sin((i.toFloat() / steps) * 5f + phase * 1.7f)
             if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
         }
-        drawPath(path, Brush.horizontalGradient(listOf(Color.Transparent, Color(0xFF8FB8FF).copy(alpha = alpha), Color(0xFFCFE0FF).copy(alpha = alpha * 1.3f), Color.Transparent)),
+        drawPath(path, Brush.horizontalGradient(listOf(Color.Transparent, Color(0xFFF4A3C0).copy(alpha = alpha), Color(0xFFFFE3EC).copy(alpha = alpha * 1.3f), Color.Transparent)),
             style = androidx.compose.ui.graphics.drawscope.Stroke(width = width))
     }
     if (still) return

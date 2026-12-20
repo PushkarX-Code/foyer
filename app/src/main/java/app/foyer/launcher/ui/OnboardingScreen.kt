@@ -82,7 +82,7 @@ fun OnboardingContent(
     LaunchedEffect(step, model.serviceOn) { onStep(step); primary.requestFocusWhenReady() }
 
     Box(Modifier.fillMaxSize().background(Palette.Ink).background(
-        Brush.radialGradient(listOf(Color(0xFF1E2B4D).copy(alpha = 0.7f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(960f, -100f), radius = 1300f),
+        Brush.radialGradient(listOf(Color(0xFF6E1440).copy(alpha = 0.7f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(960f, -100f), radius = 1300f),
     )) {
         Column(Modifier.align(Alignment.Center).widthIn(min = 560.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             when (step) {

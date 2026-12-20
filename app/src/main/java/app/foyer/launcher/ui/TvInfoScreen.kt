@@ -135,7 +135,7 @@ private fun SpeedCard(s: SpeedState, onRun: () -> Unit) {
     Spacer(Modifier.height(10.dp))
     Box(
         Modifier.fillMaxWidth().height(230.dp).clip(RoundedCornerShape(18.dp))
-            .background(Brush.linearGradient(listOf(Color(0xFF1B2433), Color(0xFF0B0D12)))),
+            .background(Brush.linearGradient(listOf(Color(0xFF33101F), Color(0xFF0B0D12)))),
     ) {
         Column(Modifier.align(Alignment.CenterStart).padding(horizontal = 28.dp)) {
             Row(verticalAlignment = Alignment.Bottom) {
